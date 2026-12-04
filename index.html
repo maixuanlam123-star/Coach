@@ -398,6 +398,38 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 }
 
 
+/* ---- sau flop ---- */
+.pf-sub { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
+.pf-hs { display: flex; gap: 14px; flex-wrap: wrap; }
+.pf-hs .hc { display: flex; align-items: center; gap: 6px; }
+.pf-hs .hc b { font: 700 18px var(--font-display); min-width: 22px; }
+.pf-hs button, .pf-grid button { border: 1px solid var(--line); background: var(--surface2); border-radius: 8px; font: 700 15px/1 var(--font-body); padding: 0; }
+.pf-hs button { width: 34px; height: 34px; }
+.pf-hs button[aria-pressed="true"] { background: #f4f1e8; border-color: #f4f1e8; }
+.pf-board { display: flex; gap: 6px; min-height: 56px; align-items: center; }
+.pf-board .pcard { cursor: pointer; }
+.pf-board .slot { width: 40px; height: 56px; border: 1.5px dashed var(--line); border-radius: 7px; }
+.pf-board .gap { width: 6px; }
+.pf-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+.pf-grid button { height: 32px; font-size: 13px; min-width: 0; }
+.pf-grid button[aria-pressed="true"] { background: #f4f1e8; border-color: #f4f1e8; }
+.pf-grid button:disabled { opacity: .18; }
+.sc-c { color: #3fd08a; } .sc-d { color: #4aa8ff; } .sc-h { color: #ff6b6b; } .sc-s { color: #e8ecf4; }
+.pf-hs button[aria-pressed="true"].sc-s, .pf-grid button[aria-pressed="true"].sc-s { color: #111; }
+.pf-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pf-row label { flex: 1 1 90px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.pf-row label small { font-weight: 500; opacity: .8; }
+.pf-row input { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface2); color: var(--ink); font: 700 16px var(--font-body); font-variant-numeric: tabular-nums; }
+.pf-row input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.pf-row .seg { display: grid; grid-template-columns: repeat(4, 1fr); }
+.pf-res { border-radius: 14px; padding: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.pf-res .pt { font: 800 26px/1 var(--font-display); color: var(--c, var(--ink)); }
+.pf-res .ps { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.pf-res .pk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
+.pf-res .pk div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 6px 8px; font-size: 11.5px; color: var(--muted); }
+.pf-res .pk b { display: block; font: 700 16px var(--font-display); color: var(--ink); }
+.pf-res ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
+
 /* ---- gọn cho điện thoại: thu/mở khung, cỡ hiển thị ---- */
 .tool { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 999px; padding: 5px 10px; font: 800 12.5px/1 var(--font-body); }
 .panel > .lbl:first-child, .panel > .row:first-child > .lbl:first-child { cursor: pointer; user-select: none; }
@@ -568,7 +600,7 @@ body.no-table #table { display: none; }
 
     <div class="panel guide" id="guide">
       <button class="x" id="guide-x" aria-label="Ẩn hướng dẫn">×</button>
-      <b>Cách dùng:</b> ① chọn 2 lá bài → ② chọn vị trí và stack của bạn → ③ nhập hành động của những người trước bạn. Phương án hiện ngay ở khung trên cùng.
+      <b>Cách dùng:</b> ① chọn 2 lá bài → ② chọn vị trí và stack của bạn → ③ nhập hành động của những người trước bạn → ④ ra flop thì chọn board để có phương án cho flop, turn, river. Phương án hiện ngay ở khung trên cùng.
     </div>
 
     <div class="panel">
@@ -592,6 +624,29 @@ body.no-table #table { display: none; }
       <div class="foot">Theo thứ tự hành động. Nhập những người trước bạn đã làm gì; người sau bạn chỉ nhập khi họ raise lại hoặc all-in sau lượt raise của bạn. Ô số là stack (BB).</div>
       <div class="acts-list" id="acts-list"></div>
       <button class="btn" id="reset">Ván mới: mọi người về Fold</button>
+    </div>
+
+    <div class="panel pf" id="pf-panel">
+      <div class="row" style="justify-content:space-between"><div class="lbl step">④ Sau flop: board</div><button class="tool" id="pf-clear" type="button">Xóa board</button></div>
+      <div class="foot">Chọn 3 lá flop, rồi lá turn, river. App đọc bài, đếm outs, tính tỷ lệ thắng và đưa phương án cho từng street.</div>
+      <div class="pf-sub">Chất 2 lá của bạn</div>
+      <div class="pf-hs" id="pf-hs"></div>
+      <div class="pf-sub">Board <span id="pf-street"></span></div>
+      <div class="pf-board" id="pf-board"></div>
+      <div class="pf-grid" id="pf-grid"></div>
+      <div class="pf-sub">Đối thủ chính</div>
+      <div class="chips" id="pf-opp"></div>
+      <div class="pf-sub">Họ vào pot preflop bằng</div>
+      <div class="chips" id="pf-how"></div>
+      <div class="pf-row">
+        <label>Số đối thủ<div class="seg" id="pf-n"></div></label>
+      </div>
+      <div class="pf-row">
+        <label>Pot (BB)<input id="pf-pot" type="number" inputmode="decimal" min="0.5" step="0.5"></label>
+        <label>Họ bet (BB)<input id="pf-bet" placeholder="0 = chưa bet" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <label>Stack còn (BB)<input id="pf-stk" type="number" inputmode="decimal" min="0" step="0.5"></label>
+      </div>
+      <div class="pf-res" id="pf-res"></div>
     </div>
 
     <div class="panel">
@@ -1238,6 +1293,196 @@ function grade(res, ans, facingShove) {
   if (a === res.act) return "ok";
   if (res.accept && res.accept.includes(a)) return "alt";
   return "no";
+}
+
+
+// ---- Sau flop: đọc bài, tính outs, tỷ lệ thắng trước range đối thủ, đưa phương án ----
+// Phụ thuộc engine.js (eval7, simulate, combosOfClass, RANKS, SUITS) và strategy.js (R, rset).
+const PF_CAT = 1048576; // 16^5
+const pfCat = s => Math.floor(s / PF_CAT);
+const PF_NAMES = ["Bài cao", "Một đôi", "Hai đôi", "Sám (bộ ba)", "Sảnh", "Thùng", "Cù lũ", "Tứ quý", "Thùng phá sảnh"];
+const RNAME = r => { const n = "23456789TJQKA"[r]; return n === "T" ? "10" : n; };
+
+function pfScore(cards) { return eval7(cards, cards.length); }
+
+// Tên bài cụ thể cho người học: đôi trên cùng, overpair, ...
+function pfHandName(hero, board) {
+  const all = hero.concat(board), sc = pfScore(all), cat = pfCat(sc);
+  const br = board.map(c => c >> 2).sort((a, b) => b - a), hr = hero.map(c => c >> 2).sort((a, b) => b - a);
+  const top = br[0];
+  if (board.length === 5 && pfScore(board) >= sc) return { cat, name: "Chỉ chơi bài trên bàn", plays: false, sc };
+  if (cat === 1) {
+    if (hr[0] === hr[1]) {
+      if (hr[0] > top) return { cat, name: `Đôi lớn hơn bàn (overpair ${RNAME(hr[0])})`, sc, rel: "over" };
+      if (hr[0] < br[br.length - 1]) return { cat, name: `Đôi nhỏ dưới bàn (${RNAME(hr[0])})`, sc, rel: "under" };
+      return { cat, name: `Đôi giữa (${RNAME(hr[0])})`, sc, rel: "mid" };
+    }
+    const pr = hr.find(r => br.includes(r));
+    if (pr === undefined) return { cat, name: "Đôi trên bàn, bạn chỉ có bài cao", sc, rel: "board" };
+    const kick = hr.find(r => r !== pr);
+    if (pr === top) {
+      const good = kick >= 10 || kick === 12;
+      return { cat, name: `Đôi trên cùng (${RNAME(pr)}), kicker ${RNAME(kick)}`, sc, rel: good ? "tpgk" : "tp" };
+    }
+    const uniq = [...new Set(br)];
+    return { cat, name: pr === uniq[1] ? `Đôi thứ hai (${RNAME(pr)})` : `Đôi nhỏ (${RNAME(pr)})`, sc, rel: pr === uniq[1] ? "second" : "weak" };
+  }
+  if (cat === 3) {
+    if (hr[0] === hr[1]) return { cat, name: `Sám từ đôi trong tay (set ${RNAME(hr[0])})`, sc, rel: "set" };
+    return { cat, name: "Sám (trips, 2 lá trên bàn)", sc, rel: "trips" };
+  }
+  if (cat === 2) {
+    const both = hr[0] !== hr[1] && br.includes(hr[0]) && br.includes(hr[1]);
+    return { cat, name: both ? "Hai đôi (dùng cả 2 lá của bạn)" : "Hai đôi (1 đôi trên bàn)", sc, rel: both ? "2p" : "2pb" };
+  }
+  if (cat === 0) return { cat, name: hr[0] > top && hr[1] > top ? "Bài cao: hai lá lớn hơn bàn (overcards)" : `Bài cao ${RNAME(hr[0])}`, sc, rel: "air" };
+  return { cat, name: PF_NAMES[cat], sc };
+}
+
+// Outs: lá làm bài bạn mạnh lên rõ (sảnh, thùng, sám, hai đôi dùng lá của bạn...), có dùng lá trong tay
+function pfOuts(hero, board) {
+  if (board.length >= 5) return { n: 0, kinds: [] };
+  const dead = new Set(hero.concat(board));
+  const cur = pfScore(hero.concat(board)), cc = pfCat(cur);
+  const kinds = new Set(); let n = 0;
+  const hr = hero.map(c => c >> 2);
+  for (let c = 0; c < 52; c++) {
+    if (dead.has(c)) continue;
+    const nb = board.concat([c]), ns = pfScore(hero.concat(nb)), nc = pfCat(ns);
+    const bs = pfScore(nb), bc = pfCat(bs);
+    if (nc <= cc || nc <= bc) continue; // không mạnh lên, hoặc bàn tự làm ra
+    let ok = false;
+    if (nc >= 4) { ok = true; kinds.add(nc === 5 ? "thùng" : nc === 4 ? "sảnh" : nc === 6 ? "cù lũ" : PF_NAMES[nc].toLowerCase()); }
+    else if (nc === 3 && hr.includes(c >> 2)) { ok = true; kinds.add("sám"); }
+    else if (nc === 2 && cc <= 1 && hr.includes(c >> 2) && (c >> 2) >= Math.max(...board.map(x => x >> 2)) - 0) { ok = true; kinds.add("hai đôi"); }
+    else if (nc === 1 && cc === 0 && hr.includes(c >> 2) && (c >> 2) > Math.max(...board.map(x => x >> 2))) { ok = true; kinds.add("đôi trên cùng"); }
+    if (ok) n++;
+  }
+  return { n, kinds: [...kinds] };
+}
+
+function pfDraws(hero, board) {
+  if (board.length >= 5) return [];
+  const all = hero.concat(board), out = [];
+  for (let s = 0; s < 4; s++) {
+    const k = all.filter(c => (c & 3) === s).length, h = hero.filter(c => (c & 3) === s).length;
+    if (k === 4 && h >= 1) out.push("thùng");
+  }
+  if (pfCat(pfScore(all)) < 4) {
+    let mask = 0; all.forEach(c => mask |= 1 << (c >> 2));
+    let comp = 0;
+    for (let r = 0; r < 13; r++) if (!(mask & (1 << r)) && straightHigh(mask | (1 << r)) >= 0) {
+      // phải dùng lá của bạn
+      let bm = 0; board.forEach(c => bm |= 1 << (c >> 2));
+      if (straightHigh(bm | (1 << r)) < 0) comp++;
+    }
+    if (comp >= 2) out.push("sảnh 2 đầu"); else if (comp === 1) out.push("sảnh 1 đầu (gutshot)");
+  }
+  return out;
+}
+
+// Range của đối thủ theo cách họ vào pot preflop
+function pfRange(how, pos) {
+  const o = (R.OPEN && (R.OPEN[pos] || R.OPEN.MP)) || "22+, A2s+, K9s+, QTs+, JTs, ATo+, KJo+";
+  const early = ["UTG", "UTG+1", "UTG+2", "MP"].includes(pos);
+  switch (how) {
+    case "raise": return rset(o);
+    case "3bet": return rset("TT+, AQs+, AKo, A5s");
+    case "call": return rset(pos === "BB" ? (early ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : (early ? R.CALL_VS_EARLY : R.CALL_VS_LATE));
+    case "limp": return rset("22-99, A2s-ATs, K9s+, Q9s+, J9s+, T8s+, 97s+, 86s+, 75s+, 65s, 54s, A9o-ATo, KTo+, QTo+, JTo");
+    case "check": return rset(R.BB_CALL_VS_LATE + ", Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, K2o+, Q2o+, J5o+, T6o+, 96o+, 86o+, 76o, 65o, 54o");
+    default: return rset("22+, A2s+, K2s+, Q2s+, J2s+, T2s+, 92s+, 82s+, 72s+, 62s+, 52s+, 42s+, 32s, A2o+, K2o+, Q2o+, J2o+, T2o+, 92o+, 82o+, 72o+, 62o+, 52o+, 42o+, 32o");
+  }
+}
+
+function pfRng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Bỏ bớt bài "không trúng gì" của đối thủ khi họ bet: họ bet thì thường có bài hoặc có draw, chỉ một phần là bluff
+function pfNarrow(list, board, keepAir) {
+  const out = [], bc = pfCat(pfScore(board));
+  let i = 0;
+  for (const cmb of list) {
+    const sc = pfScore(cmb.concat(board)), cat = pfCat(sc);
+    let strong = cat > bc;
+    if (!strong && board.length < 5 && pfDraws(cmb, board).length) strong = true;
+    if (strong) out.push(cmb);
+    else if ((i++ % 100) < keepAir * 100) out.push(cmb);
+  }
+  return out.length ? out : list;
+}
+
+/*
+  input: { hero:[c,c], board:[3..5], how, opp, nOpp, pot, bet, stack, ip, iters }
+  pot: pot trước khi đối thủ bet ở street này (BB); bet: số đối thủ vừa bet (0 = chưa ai bet)
+*/
+function postflop(inp) {
+  const { hero, board } = inp;
+  const street = board.length === 3 ? "Flop" : board.length === 4 ? "Turn" : "River";
+  const made = pfHandName(hero, board);
+  const draws = pfDraws(hero, board);
+  const outs = pfOuts(hero, board);
+  const set = pfRange(inp.how, inp.opp);
+  const dead = new Set(hero.concat(board));
+  let list = [];
+  set.forEach(cl => combosOfClass(cl).forEach(cmb => { if (!dead.has(cmb[0]) && !dead.has(cmb[1])) list.push(cmb); }));
+  const bet = Math.max(0, inp.bet || 0), pot = Math.max(0.5, inp.pot || 1);
+  if (bet > 0) list = pfNarrow(list, board, bet > pot * 0.75 ? 0.25 : 0.35);
+  const nOpp = Math.max(1, Math.min(4, inp.nOpp || 1));
+  const villains = Array.from({ length: nOpp }, () => list);
+  const sim = simulate(hero, board, villains, inp.iters || 6000, pfRng(hero[0] * 131 + hero[1] * 17 + board.reduce((a, c) => a * 7 + c, 3) + nOpp * 1000 + (bet > 0 ? 77 : 0) + list.length));
+  const eq = sim.error ? 0 : sim.equity;
+  const stack = Math.max(0, inp.stack || 0);
+  const res = { street, made, draws, outs, eq, nOpp, rangeN: list.length, reasons: [] };
+  const P = x => Math.round(x * 100) + "%", B = x => String(Math.round(x * 10) / 10).replace(".", ",") + "BB";
+  const say = t => res.reasons.push(t);
+  const ip = !!inp.ip, river = board.length === 5;
+  const strongDraw = draws.length && outs.n >= 8;
+  const real = river ? 1 : (board.length === 4 ? 0.95 : (ip ? 0.92 : 0.85)) - (nOpp - 1) * 0.04 - (made.cat === 0 && !strongDraw ? 0.15 : 0);
+  const eqR = Math.min(1, eq * real);
+  const valueEq = [0.62, 0.48, 0.38, 0.32][nOpp - 1];
+  const raiseEq = (river ? [0.75, 0.6, 0.5, 0.42] : [0.7, 0.55, 0.45, 0.4])[nOpp - 1];
+  say(`Bài của bạn: ${made.name}${draws.length ? ", đang chờ " + draws.join(" + ") : ""}.`);
+  if (outs.n && !river) say(`Outs: ${outs.n} lá (${outs.kinds.join(", ")}). Mẹo nhanh: ${board.length === 3 ? `còn 2 lá → khoảng ${Math.min(outs.n * 4, 100)}%` : `còn 1 lá → khoảng ${outs.n * 2}%`} trúng.`);
+  say(`Tỷ lệ thắng trước ${nOpp > 1 ? nOpp + " đối thủ" : "đối thủ"} (${list.length} tổ hợp bài${bet > 0 ? ", đã bỏ bớt bài rác vì họ dám bet" : ""}): ${P(eq)}.`);
+  if (bet > 0) {
+    const need = bet / (pot + 2 * bet);
+    res.need = need; res.toCall = bet;
+    say(`Call ${B(bet)} vào pot ${B(pot + bet)}: cần thắng ≥ ${P(need)}.${river ? "" : ` Sau khi trừ bất lợi ${ip ? "" : "đánh trước, "}còn bài chưa ra: ~${P(eqR)}.`}`);
+    const raiseTo = Math.round(bet * 3 * 10) / 10;
+    const jam = stack > 0 && (raiseTo >= stack * 0.45 || stack <= pot + bet);
+    if (eq >= raiseEq) {
+      Object.assign(res, jam ? { act: "allin", title: "ALL-IN", sub: `${street}: bài rất mạnh, đẩy hết ${B(stack)}` } : { act: "raise", title: `RAISE ~${B(raiseTo)}`, sub: `${street}: bài mạnh, raise lấy giá trị` });
+      say(jam ? "Stack còn ít so với pot: all-in luôn, đối thủ call bằng bài yếu hơn nhiều." : `Thắng ${P(eq)}: raise lên khoảng 3 lần mức bet để lấy thêm chip từ bài yếu hơn.`);
+    } else if (eqR >= need + 0.03 || (river && eq >= need + 0.02)) {
+      Object.assign(res, { act: "call", title: "CALL", sub: `${street}: đủ tỷ lệ để call` });
+      say(`${P(river ? eq : eqR)} > ${P(need)} cần có: call có lời.`);
+    } else if (eqR >= need - 0.03 || (!river && strongDraw && stack > (pot + bet) * 2 && eq >= need - 0.07)) {
+      Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${street}: call hoặc bỏ đều được` });
+      say(strongDraw && eqR < need ? `Thiếu tỷ lệ một chút, nhưng nếu trúng ${draws.join("/")} bạn có thể ăn thêm chip (implied odds) vì stack còn sâu.` : "Tỷ lệ gần hòa vốn. Đối thủ hay bluff thì call, chơi chặt thì bỏ.");
+    } else {
+      Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `${street}: không đủ tỷ lệ` });
+      say(`Chỉ thắng ${P(river ? eq : eqR)}, cần ${P(need)}: call là lỗ, bỏ bài.`);
+    }
+  } else {
+    res.need = 0;
+    const size = Math.round(pot * (board.length === 3 && !draws.length && made.cat >= 2 ? 0.5 : 0.66) * 10) / 10;
+    const spr = stack / pot;
+    if (eq >= valueEq) {
+      if (spr <= 1.2) Object.assign(res, { act: "allin", title: "ALL-IN", sub: `${street}: bài mạnh, stack ≈ pot` });
+      else Object.assign(res, { act: "raise", title: `BET ~${B(size)}`, sub: `${street}: bet lấy giá trị` });
+      say(spr <= 1.2 ? `Stack (${B(stack)}) chỉ bằng khoảng pot: đẩy hết luôn.` : `Thắng ${P(eq)}: bet khoảng ${size === Math.round(pot * 0.5 * 10) / 10 ? "1/2" : "2/3"} pot (${B(size)}) để bài yếu hơn trả tiền.`);
+    } else if (!river && strongDraw && nOpp === 1 && eq >= 0.3) {
+      Object.assign(res, { act: "raise", title: `BET ~${B(size)}`, sub: `${street}: bet bán-bluff với draw` });
+      say(`Có ${outs.n} outs: bet để đối thủ có thể bỏ ngay, bị call vẫn còn ${P(eq)} để trúng.`);
+    } else if (eq >= 0.4) {
+      Object.assign(res, { act: "check", title: "CHECK", sub: `${street}: bài trung bình, xem bài rẻ` });
+      say("Bài đủ để đi tới showdown nhưng bet thì chỉ bài mạnh hơn call. Check, gặp bet nhỏ thì call.");
+    } else {
+      Object.assign(res, { act: "check", title: "CHECK", sub: `${street}: bài yếu, check rồi bỏ nếu bị bet` });
+      say(river ? "Bài yếu, ít cơ hội thắng khi lật bài. Check, bị bet thì bỏ (trừ khi bạn chắc đối thủ hay bluff)." : "Bài yếu: check. Bị bet thì nhập số bet để app tính có nên call không.");
+    }
+  }
+  return res;
 }
 
 
@@ -2053,7 +2298,7 @@ function renderMyAct() {
   const kind = lookKind();
   document.querySelectorAll("#my-ab button, #sh-my-ab button").forEach(b => {
     const v = b.dataset.my;
-    b.disabled = (kind === "rfi" && v === "call" && st.hero !== "SB") || (kind === "shove" && v === "raise");
+    b.disabled = kind === "shove" && v === "raise";
     b.classList.remove("picked", "right", "wrong");
   });
   if (!MY.a) { ress.forEach(res => { res.className = "my-res"; res.textContent = "Bạn chọn hành động của mình để app chấm theo phương án."; }); return; }
@@ -2065,7 +2310,8 @@ function renderMyAct() {
     if (v === ra) b.classList.add("right");
   });
   const msg = g === "ok" ? `Chuẩn: đúng phương án ${best}.` : g === "alt" ? `Chấp nhận được. Phương án tốt nhất: ${best}.` : `Chưa tối ưu: nên ${best}. Đã lưu vào sổ lỗi sai để luyện lại.`;
-  ress.forEach(res => { res.className = "my-res " + g; res.textContent = msg; });
+  const limpNote = MY.a === "call" && kind === "rfi" && st.hero !== "SB" && g === "no" ? " Limp (chỉ bỏ 1BB) khi chưa ai vào pot là lỗi hay gặp: không ai bỏ bài, người sau dễ raise ép bạn, và bạn không có cơ hội thắng pot ngay. Bài đáng chơi thì raise, không thì bỏ." : "";
+  ress.forEach(res => { res.className = "my-res " + g; res.textContent = msg + limpNote; });
   document.querySelectorAll("#sh-my-ab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.my === MY.a));
 }
 function myAnswer(a) {
@@ -2098,7 +2344,7 @@ function update() {
   const anyShove = TP().some(p => p !== st.hero && actOf(st, p) === "allin");
   const after3 = seatsAfter(st.hero).some(p => actOf(st, p) === "raise");
   const hand = handStr();
-  if (!hand) { showIdle("Chọn đủ 2 lá bài."); return; }
+  if (!hand) { showIdle("Chọn đủ 2 lá bài."); renderPF(); return; }
   clearTimeout(timer);
   timer = setTimeout(() => {
     const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: heroCardsFor(hand), iters: 30000 });
@@ -2108,6 +2354,7 @@ function update() {
     showVerdict(r, hand.replace("T", "10"), heroCardsFor(hand));
     document.getElementById("reason").innerHTML = r.reason.map(x => `<li>${x}</li>`).join("");
     renderChart(document.getElementById("chart"), document.getElementById("chart-title"), r.chart, hand, r.act);
+    renderPF();
   }, 30);
 }
 
@@ -2797,6 +3044,105 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 }
 renderInstall();
 
+// ---------- sau flop ----------
+const PF = { s1: 3, s2: 2, board: [], n: 1, bet: 0, ov: {}, key: "" };
+const PF_ORDER = ["SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"];
+const PF_SUITS = [3, 2, 1, 0]; // ♠ ♥ ♦ ♣
+const SSYM = ["♣", "♦", "♥", "♠"], SCLS = ["sc-c", "sc-d", "sc-h", "sc-s"];
+const PF_HOW = [["raise", "Raise"], ["call", "Call"], ["3bet", "3bet"], ["limp", "Limp"], ["check", "BB check"]];
+function pfHero() {
+  const h = handStr(); if (!h) return null;
+  const a = RANKS.indexOf(h[0]), b = RANKS.indexOf(h[1]);
+  if (h.length === 2) { if (PF.s2 === PF.s1) PF.s2 = (PF.s1 + 1) % 4; }
+  else if (h[2] === "s") PF.s2 = PF.s1;
+  else if (PF.s2 === PF.s1) PF.s2 = (PF.s1 + 1) % 4;
+  return [a * 4 + PF.s1, b * 4 + PF.s2];
+}
+function pfAuto() {
+  const L = posList(st.max), others = L.filter(p => p !== st.hero);
+  const before = others.filter(p => !seatsAfter(st.hero).includes(p));
+  const rz = before.filter(p => ["raise", "allin"].includes(actOf(st, p)));
+  const after3 = seatsAfter(st.hero).filter(p => ["raise", "allin"].includes(actOf(st, p)));
+  const limps = before.filter(p => actOf(st, p) === "call");
+  let opp, how, size;
+  if (after3.length) { opp = after3[0]; how = "3bet"; size = st.sizes[opp] || 6; }
+  else if (rz.length) { opp = rz[rz.length - 1]; how = "raise"; size = st.sizes[opp] || (opp === "SB" ? 3 : 2.2); }
+  else if (limps.length) { opp = limps[0]; how = st.hero === "BB" ? "limp" : "call"; size = st.hero === "BB" ? 1 : 2.2; }
+  else if (st.hero === "BB") { opp = "SB"; how = "limp"; size = 1; }
+  else { opp = "BB"; how = "call"; size = st.hero === "SB" ? 3 : 2.2; }
+  const dead = (["SB", "BB"].filter(b => b !== st.hero && b !== opp).reduce((t, b) => t + (b === "SB" ? 0.5 : 1), 0)) + 1;
+  const pot = Math.round((2 * size + dead + limps.filter(p => p !== opp).length * 1) * 10) / 10;
+  return { opp, how, pot, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10) };
+}
+function pfVal(k) { return PF.ov[k] !== undefined ? PF.ov[k] : pfAuto()[k]; }
+function renderPF() {
+  const hero = pfHero();
+  const key = JSON.stringify([st.hero, st.acts, st.sizes, st.stack, handStr()]);
+  if (key !== PF.key) { PF.key = key; PF.ov = {}; }
+  // chất bài của bạn
+  const hs = document.getElementById("pf-hs");
+  if (!hero) { hs.innerHTML = '<span class="foot">Chọn 2 lá bài ở bước ①.</span>'; }
+  else hs.innerHTML = hero.map((c, i) => `<div class="hc"><b>${RL(RANKS[c >> 2])}</b>${PF_SUITS.map(su => `<button type="button" data-i="${i}" data-s="${su}" class="${SCLS[su]}" aria-pressed="${(c & 3) === su}" aria-label="${RANKS[c >> 2]} ${SSYM[su]}">${SSYM[su]}</button>`).join("")}</div>`).join("");
+  // board
+  const b = PF.board.filter(c => !hero || !hero.includes(c));
+  if (b.length !== PF.board.length) PF.board = b;
+  const slots = [0, 1, 2, 3, 4].map(i => (i === 3 || i === 4 ? '<span class="gap"></span>' : "") + (PF.board[i] !== undefined ? `<span data-rm="${i}">${cardHTML(PF.board[i])}</span>` : '<span class="slot"></span>'));
+  document.getElementById("pf-board").innerHTML = slots.join("");
+  document.getElementById("pf-street").textContent = PF.board.length >= 3 ? "· " + ["", "", "", "Flop", "Turn", "River"][PF.board.length] : "· chọn 3 lá flop";
+  const used = new Set((hero || []).concat(PF.board));
+  document.getElementById("pf-grid").innerHTML = PF_SUITS.map(su => [...RANKS].reverse().map(r => { const c = RANKS.indexOf(r) * 4 + su, on = PF.board.includes(c); return `<button type="button" data-c="${c}" class="${SCLS[su]}" aria-pressed="${on}" ${(!on && (used.has(c) || PF.board.length >= 5)) ? "disabled" : ""} aria-label="${r}${SSYM[su]}">${RL(r)}${SSYM[su]}</button>`; }).join("")).join("");
+  const opp = pfVal("opp"), how = pfVal("how");
+  document.getElementById("pf-opp").innerHTML = posList(st.max).filter(p => p !== st.hero).map(p => `<button type="button" data-o="${p}" aria-pressed="${p === opp}">${p}</button>`).join("");
+  document.getElementById("pf-how").innerHTML = PF_HOW.map(([v, l]) => `<button type="button" data-h="${v}" aria-pressed="${v === how}" style="padding:8px 10px">${l}</button>`).join("");
+  document.getElementById("pf-n").innerHTML = [1, 2, 3, 4].map(n => `<button type="button" data-n="${n}" aria-pressed="${PF.n === n}">${n}</button>`).join("");
+  const setIn = (id, v) => { const el = document.getElementById(id); if (document.activeElement !== el) el.value = v; };
+  setIn("pf-pot", pfVal("pot")); setIn("pf-bet", PF.bet || 0); setIn("pf-stk", pfVal("stk"));
+  pfCompute();
+}
+function pfCompute() {
+  const box = document.getElementById("pf-res"), hero = pfHero();
+  if (!hero || PF.board.length < 3) { box.innerHTML = '<div class="ps">Chưa có board: phương án ở khung trên cùng là cho preflop.</div>'; PF.res = null; if (PF.shown && LAST && handStr()) { PF.shown = false; showVerdict(LAST.r, LAST.hand, heroCardsFor(LAST.hand)); } return null; }
+  const opp = pfVal("opp");
+  const ip = PF_ORDER.indexOf(st.hero) > PF_ORDER.indexOf(opp);
+  const r = postflop({ hero, board: PF.board, how: pfVal("how"), opp, nOpp: PF.n, pot: +pfVal("pot") || 1, bet: +PF.bet || 0, stack: +pfVal("stk") || 0, ip, iters: 8000 });
+  PF.res = r;
+  const P = x => Math.round(x * 100) + "%";
+  const col = { raise: "var(--a-raise)", allin: "var(--a-allin)", call: "var(--a-call)", check: "var(--a-check)", close: "var(--a-close)", fold: "var(--muted)" }[r.act];
+  box.innerHTML = `<div class="pt" style="--c:${col}">${r.title}</div><div class="ps">${r.sub} · ${ip ? "bạn đánh sau (có vị trí)" : "bạn đánh trước"}</div>
+    <div class="pk"><div>Bài của bạn<b style="font-size:13px">${r.made.name}</b></div><div>Thắng<b>${P(r.eq)}</b></div><div>${r.need ? "Cần" : "Outs"}<b>${r.need ? P(r.need) : r.outs.n}</b></div></div>
+    <ul>${r.reasons.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  // khung trên cùng hiện phương án của street hiện tại
+  PF.shown = true;
+  const v = document.getElementById("verdict");
+  v.className = "verdict v-" + r.act;
+  document.getElementById("v-act").textContent = r.title;
+  document.getElementById("v-sub").textContent = r.sub;
+  document.getElementById("v-hand").innerHTML = cardsHTML(hero);
+  document.getElementById("v-eq").hidden = true;
+  document.getElementById("opts-panel").hidden = true;
+  const ch = document.getElementById("v-opts"); ch.hidden = false;
+  ch.innerHTML = `<div><b>${r.street}</b>${PF.board.map(c => RL(RANKS[c >> 2]) + SSYM[c & 3]).join(" ")}</div><div><b>Thắng ${P(r.eq)}</b>${r.need ? "cần " + P(r.need) : "outs " + r.outs.n}</div><div><b style="white-space:normal">${r.made.name}</b></div>`;
+  return r;
+}
+function initPF() {
+  const pn = document.getElementById("pf-panel");
+  pn.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t || t.disabled) return;
+    const d = t.dataset;
+    if (d.c !== undefined) { const c = +d.c, i = PF.board.indexOf(c); if (i >= 0) PF.board.splice(i, 1); else if (PF.board.length < 5) PF.board.push(c); PF.bet = 0; }
+    else if (d.s !== undefined) { if (d.i === "0") { PF.s1 = +d.s; } else PF.s2 = +d.s; const h = handStr(); if (h && h.length === 3 && h[2] === "s") { PF.s1 = PF.s2 = +d.s; } }
+    else if (d.o) PF.ov.opp = d.o;
+    else if (d.h) PF.ov.how = d.h;
+    else if (d.n) PF.n = +d.n;
+    else if (t.id === "pf-clear") { PF.board = []; PF.bet = 0; }
+    else return;
+    renderPF();
+  });
+  document.getElementById("pf-board").addEventListener("click", e => { const s = e.target.closest("[data-rm]"); if (!s) return; PF.board.splice(+s.dataset.rm, 1); PF.bet = 0; renderPF(); });
+  const num = (id, f) => document.getElementById(id).addEventListener("input", e => { const v = parseFloat(e.target.value); if (v >= 0) { f(v); pfCompute(); } });
+  num("pf-pot", v => PF.ov.pot = v); num("pf-bet", v => PF.bet = v); num("pf-stk", v => PF.ov.stk = v);
+}
+
 // ---------- hiển thị gọn: thu/mở khung, cỡ chữ ----------
 const UI = (() => { try { return JSON.parse(localStorage.getItem("coach-ui") || "null") || {}; } catch (e) { return {}; } })();
 const PHONE = matchMedia("(max-width: 699px)").matches;
@@ -2856,6 +3202,7 @@ function toggleUIMenu() {
 }
 
 initLookup();
+initPF();
 initSim();
 initFold();
 if (location.hash === "#luyen-tap") setTab("train");
