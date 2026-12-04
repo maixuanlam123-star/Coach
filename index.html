@@ -189,7 +189,7 @@ h1 { font: 700 21px/1 var(--font-display); letter-spacing: .04em; text-transform
 
 /* ---- bottom nav ---- */
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: rgba(10,15,26,.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
-.nav-in { max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.nav-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .nav button { border: 0; background: transparent; border-radius: 12px; padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .nav button svg { width: 22px; height: 22px; }
 .nav button[aria-selected="true"] { color: var(--accent); background: rgba(45,212,167,.1); }
@@ -367,7 +367,7 @@ textarea.code { width: 100%; min-height: 70px; resize: vertical; font: 12px/1.4 
 
 /* ---- bố cục theo kích thước màn hình ---- */
 .col-l, .col-r, .view { display: contents; }
-body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim { display: none; }
+body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim, body:not(.mode-learn) .view.learn { display: none; }
 #why { order: 9; }
 #t-table { order: 10; }
 .verdict .act { font-size: clamp(30px, 9.5vw, 40px); }
@@ -382,7 +382,7 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
   .col-l::-webkit-scrollbar { display: none; }
   .col-r { padding-top: 12px; }
   .view { display: flex; flex-direction: column; gap: 14px; }
-  body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim { display: none; }
+  body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim, body:not(.mode-learn) .view.learn { display: none; }
   .app > .foot { grid-column: 1 / -1; }
   .top { position: static; background: none; }
   .nav-in { max-width: 520px; }
@@ -428,7 +428,25 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 .pf-res .pk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
 .pf-res .pk div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 6px 8px; font-size: 11.5px; color: var(--muted); }
 .pf-res .pk b { display: block; font: 700 16px var(--font-display); color: var(--ink); }
+.pf-gto { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .pf-res ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; }
+
+/* ---- kiến thức ---- */
+.kb details { border-top: 1px solid var(--line); padding: 10px 0; }
+.kb details:first-of-type { border-top: 0; }
+.kb summary { font: 700 15px var(--font-body); cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+.kb summary::-webkit-details-marker { display: none; }
+.kb summary::after { content: "▾"; color: var(--muted); transition: transform .15s; } .kb details:not([open]) summary::after { transform: rotate(-90deg); }
+.kb .kc { font-size: 14px; line-height: 1.55; color: var(--ink); }
+.kb .kc p { margin: 8px 0; } .kb .kc ul { margin: 6px 0; padding-left: 18px; }
+.kb .kc { min-width: 0; overflow-wrap: anywhere; }
+.kb .f { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.06); border-radius: 6px; padding: 1px 6px; font-size: 13px; white-space: normal; display: inline; }
+.kb .tw { overflow-x: auto; max-width: 100%; }
+.kb table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+.kb td { white-space: nowrap; }
+.kb th, .kb td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; } .kb th { color: var(--muted); font-weight: 600; }
+.kb .ex { background: rgba(45,212,167,.08); border-left: 3px solid var(--accent); padding: 6px 10px; border-radius: 6px; margin: 8px 0; font-size: 13.5px; }
+.tabs-5 button, .nav-in button { font-size: 11.5px; }
 
 /* ---- gọn cho điện thoại: thu/mở khung, cỡ hiển thị ---- */
 .tool { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 999px; padding: 5px 10px; font: 800 12.5px/1 var(--font-body); }
@@ -566,6 +584,17 @@ body.no-table #table { display: none; }
     <div class="panel game-only"><div class="lbl">Cơ cấu giải thưởng</div><div id="sim-pay"></div></div>
     <div class="panel game-only"><button class="btn danger" id="sim-quit">Rời giải (tính như bị loại)</button></div>
   </div>
+  <div class="view learn" id="learn-r">
+    <div class="panel">
+      <div class="lbl">Máy tính nhanh: pot odds · MDF · bluff</div>
+      <div class="pf-row">
+        <label>Pot (trước khi bet)<input id="lc-pot" type="number" inputmode="decimal" min="0" step="0.5" value="10"></label>
+        <label>Mức bet<input id="lc-bet" type="number" inputmode="decimal" min="0" step="0.5" value="5"></label>
+      </div>
+      <div class="pf-res" id="lc-out"></div>
+    </div>
+    <div class="panel kb" id="kb"></div>
+  </div>
   <div class="view prog" id="prog-r">
     <div class="panel"><div class="lbl">Theo vị trí</div><div class="bars" id="pg-pos"></div></div>
     <div class="panel"><div class="lbl">Theo giai đoạn</div><div class="bars" id="pg-phase"></div></div>
@@ -638,6 +667,8 @@ body.no-table #table { display: none; }
       <div class="chips" id="pf-opp"></div>
       <div class="pf-sub">Họ vào pot preflop bằng</div>
       <div class="chips" id="pf-how"></div>
+      <div class="pf-sub">Bạn vào pot preflop bằng</div>
+      <div class="chips" id="pf-hhow"></div>
       <div class="pf-row">
         <label>Số đối thủ<div class="seg" id="pf-n"></div></label>
       </div>
@@ -693,6 +724,7 @@ body.no-table #table { display: none; }
     <button role="tab" id="tab-look" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Tra cứu</button>
     <button role="tab" id="tab-train" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7l8 4 8-4-8-4Z"/><path d="M4 12l8 4 8-4"/><path d="M4 17l8 4 8-4"/></svg>Luyện tập</button>
     <button role="tab" id="tab-prog" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Tiến độ</button>
+    <button role="tab" id="tab-learn" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Kiến thức</button>
     <button role="tab" id="tab-sim" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>Giả lập</button>
   </div>
 </nav>
@@ -1039,7 +1071,8 @@ function decide(st) {
   const before = PL.slice(0, hi).filter(p => p !== hp);
   // SB/BB ở preflop hành động sau cùng; "after" là những ghế đi sau bạn
   const after = PL.slice(hi + 1);
-  const A = p => st.acts[p] || (after.includes(p) ? "none" : "fold");
+  // ghế sau bạn chỉ ảnh hưởng quyết định preflop khi họ raise lại / all-in; "call" của họ chỉ dùng cho phần sau flop
+  const A = p => { const v = st.acts[p]; if (after.includes(p)) return v === "raise" || v === "allin" ? v : "none"; return v || "fold"; };
   const raisesB = before.filter(p => A(p) === "raise");
   const shovesB = before.filter(p => A(p) === "allin");
   const callsB = before.filter(p => A(p) === "call" || A(p) === "limp");
@@ -1344,7 +1377,7 @@ function pfOuts(hero, board) {
   if (board.length >= 5) return { n: 0, kinds: [] };
   const dead = new Set(hero.concat(board));
   const cur = pfScore(hero.concat(board)), cc = pfCat(cur);
-  const kinds = new Set(); let n = 0;
+  const kinds = new Set(); let n = 0, weak = 0;
   const hr = hero.map(c => c >> 2);
   for (let c = 0; c < 52; c++) {
     if (dead.has(c)) continue;
@@ -1354,11 +1387,11 @@ function pfOuts(hero, board) {
     let ok = false;
     if (nc >= 4) { ok = true; kinds.add(nc === 5 ? "thùng" : nc === 4 ? "sảnh" : nc === 6 ? "cù lũ" : PF_NAMES[nc].toLowerCase()); }
     else if (nc === 3 && hr.includes(c >> 2)) { ok = true; kinds.add("sám"); }
-    else if (nc === 2 && cc <= 1 && hr.includes(c >> 2) && (c >> 2) >= Math.max(...board.map(x => x >> 2)) - 0) { ok = true; kinds.add("hai đôi"); }
-    else if (nc === 1 && cc === 0 && hr.includes(c >> 2) && (c >> 2) > Math.max(...board.map(x => x >> 2))) { ok = true; kinds.add("đôi trên cùng"); }
+    else if (nc === 2 && cc <= 1 && hr.includes(c >> 2)) { ok = true; kinds.add("hai đôi"); }
+    else if (nc === 1 && cc === 0 && hr.includes(c >> 2) && (c >> 2) > Math.max(...board.map(x => x >> 2))) { weak++; continue; } // lá lên đôi trên cùng: outs phụ, không chắc thắng
     if (ok) n++;
   }
-  return { n, kinds: [...kinds] };
+  return { n, weak, kinds: [...kinds] };
 }
 
 function pfDraws(hero, board) {
@@ -1395,6 +1428,41 @@ function pfRange(how, pos) {
   }
 }
 
+// Kết cấu board
+function pfTexture(board) {
+  const f = board.slice(0, 3), rs = board.map(c => c >> 2), ss = f.map(c => c & 3);
+  const paired = new Set(rs).size < rs.length;
+  const suitMax = Math.max(...[0, 1, 2, 3].map(x => board.filter(c => (c & 3) === x).length));
+  const fsuits = Math.max(...[0, 1, 2, 3].map(x => ss.filter(y => y === x).length));
+  const have = r => r === -1 ? rs.includes(12) : rs.includes(r);
+  // flop: cửa sổ 4 hạng chứa ≥2 lá → có thể có draw sảnh 2 đầu; turn/river: cửa sổ 5 hạng chứa ≥3 lá → 2 lá trong tay có thể thành sảnh
+  const W = board.length === 3 ? 4 : 5, need = board.length === 3 ? 2 : 3;
+  let conn = 0;
+  for (let lo = -1; lo <= 13 - W; lo++) { let k = 0; for (let r = lo; r < lo + W; r++) if (have(r)) k++; if (k >= need) conn++; }
+  const high = rs.filter(r => r >= 8).length; // T trở lên
+  let wet = 0;
+  if (fsuits === 2) wet += 1; if (fsuits === 3) wet += 2; if (suitMax >= 4) wet += 1;
+  if (conn >= 3) wet += 2; else if (conn >= 1) wet += 1;
+  if (paired) wet -= 1;
+  const name = [suitMax >= 3 ? (suitMax >= 4 ? "4 lá cùng chất" : "3 lá cùng chất") : fsuits === 2 && board.length === 3 ? "2 lá cùng chất" : "nhiều chất", paired ? "có đôi" : "", conn >= 3 ? "rất liền" : conn >= 1 ? "khá liền" : "rời rạc", high >= 2 ? "nhiều lá lớn" : ""].filter(Boolean).join(", ");
+  return { wet: Math.max(0, wet), label: wet >= 3 ? "Rất ướt" : wet >= 2 ? "Ướt" : wet === 1 ? "Hơi ướt" : "Khô", name, paired, mono: suitMax >= 3, high };
+}
+
+// Tỷ lệ thắng của từng tổ hợp trong một range trên board này (đánh giá nhanh, cùng hạt giống để so sánh công bằng)
+function pfRangeEqs(list, vlist, board, nOpp, iters) {
+  const out = new Float64Array(list.length);
+  for (let i = 0; i < list.length; i++) {
+    const r = simulate(list[i], board, Array.from({ length: nOpp }, () => vlist), iters, pfRng(9001 + i * 0 + 1));
+    out[i] = r.error ? 0 : r.equity;
+  }
+  return out;
+}
+function pfList(set, dead) {
+  const l = [];
+  set.forEach(cl => combosOfClass(cl).forEach(cmb => { if (!dead.has(cmb[0]) && !dead.has(cmb[1])) l.push(cmb); }));
+  return l;
+}
+
 function pfRng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // Bỏ bớt bài "không trúng gì" của đối thủ khi họ bet: họ bet thì thường có bài hoặc có draw, chỉ một phần là bluff
@@ -1406,7 +1474,7 @@ function pfNarrow(list, board, keepAir) {
     let strong = cat > bc;
     if (!strong && board.length < 5 && pfDraws(cmb, board).length) strong = true;
     if (strong) out.push(cmb);
-    else if ((i++ % 100) < keepAir * 100) out.push(cmb);
+    else if (((i++ * 0.6180339887498949) % 1) < keepAir) out.push(cmb); // lấy mẫu đều trên mọi loại bài, không thiên lệch theo thứ tự
   }
   return out.length ? out : list;
 }
@@ -1432,7 +1500,25 @@ function postflop(inp) {
   const sim = simulate(hero, board, villains, inp.iters || 6000, pfRng(hero[0] * 131 + hero[1] * 17 + board.reduce((a, c) => a * 7 + c, 3) + nOpp * 1000 + (bet > 0 ? 77 : 0) + list.length));
   const eq = sim.error ? 0 : sim.equity;
   const stack = Math.max(0, inp.stack || 0);
-  const res = { street, made, draws, outs, eq, nOpp, rangeN: list.length, reasons: [] };
+  const res = { street, made, draws, outs, eq, nOpp, rangeN: list.length, reasons: [], gto: [] };
+  // ---- góc nhìn GTO ----
+  const tex = pfTexture(board); res.tex = tex;
+  res.spr = stack / (pot + bet * 2 || 1);
+  if (inp.heroHow) {
+    const boardDead = new Set(board);
+    const hList = pfList(pfRange(inp.heroHow, inp.heroPos || "BTN"), boardDead).filter(cmb => !(cmb[0] === hero[0] && cmb[1] === hero[1]) && !(cmb[0] === hero[1] && cmb[1] === hero[0]));
+    const vAll = pfList(set, boardDead);
+    if (hList.length >= 10 && vAll.length >= 10) {
+      const it = inp.rangeIters || 80;
+      const vSample = vAll.filter((_, i) => ((i * 0.6180339887498949) % 1) < Math.min(1, 120 / vAll.length));
+      const heq = pfRangeEqs(hList, bet > 0 ? list : vSample, board, 1, it);
+      const meEq = pfRangeEqs([hero], bet > 0 ? list : vSample, board, 1, it)[0];
+      let better = 0; for (const e of heq) if (e > meEq + 1e-9) better++; else if (Math.abs(e - meEq) <= 1e-9) better += 0.5;
+      res.pct = (better + 0.5) / (heq.length + 1); // tay bạn nằm trong top pct của range
+      let sum = 0; for (const e of heq) sum += e; res.rangeEq = sum / heq.length; // lợi thế range (vs range đối thủ)
+      res.heroRangeN = hList.length;
+    }
+  }
   const P = x => Math.round(x * 100) + "%", B = x => String(Math.round(x * 10) / 10).replace(".", ",") + "BB";
   const say = t => res.reasons.push(t);
   const ip = !!inp.ip, river = board.length === 5;
@@ -1442,7 +1528,10 @@ function postflop(inp) {
   const valueEq = [0.62, 0.48, 0.38, 0.32][nOpp - 1];
   const raiseEq = (river ? [0.75, 0.6, 0.5, 0.42] : [0.7, 0.55, 0.45, 0.4])[nOpp - 1];
   say(`Bài của bạn: ${made.name}${draws.length ? ", đang chờ " + draws.join(" + ") : ""}.`);
-  if (outs.n && !river) say(`Outs: ${outs.n} lá (${outs.kinds.join(", ")}). Mẹo nhanh: ${board.length === 3 ? `còn 2 lá → khoảng ${Math.min(outs.n * 4, 100)}%` : `còn 1 lá → khoảng ${outs.n * 2}%`} trúng.`);
+  if ((outs.n || outs.weak) && !river) {
+    const pr = board.length === 3 ? 1 - ((47 - outs.n) * (46 - outs.n)) / (47 * 46) : outs.n / 46;
+    say(`${outs.n ? `Outs: ${outs.n} lá (${outs.kinds.join(", ")}) → ${board.length === 3 ? "đến river" : "ở river"} trúng ${Math.round(pr * 100)}% (nhẩm nhanh ×${board.length === 3 ? 4 : 2} ≈ ${outs.n * (board.length === 3 ? 4 : 2)}%).` : ""}${outs.weak ? ` Thêm ${outs.weak} lá lên đôi trên cùng (outs phụ, chưa chắc thắng).` : ""}`.trim());
+  }
   say(`Tỷ lệ thắng trước ${nOpp > 1 ? nOpp + " đối thủ" : "đối thủ"} (${list.length} tổ hợp bài${bet > 0 ? ", đã bỏ bớt bài rác vì họ dám bet" : ""}): ${P(eq)}.`);
   if (bet > 0) {
     const need = bet / (pot + 2 * bet);
@@ -1482,7 +1571,143 @@ function postflop(inp) {
       say(river ? "Bài yếu, ít cơ hội thắng khi lật bài. Check, bị bet thì bỏ (trừ khi bạn chắc đối thủ hay bluff)." : "Bài yếu: check. Bị bet thì nhập số bet để app tính có nên call không.");
     }
   }
+  // ---- giải thích theo GTO ----
+  const g = t => res.gto.push(t);
+  g(`Board ${tex.label.toLowerCase()} (${tex.name}). SPR (stack/pot) ≈ ${res.spr.toFixed(1).replace(".", ",")}${res.spr <= 2 ? ": thấp, bài đôi lớn trở lên thường sẵn sàng all-in" : res.spr >= 6 ? ": cao, cần bài thật mạnh mới nên dồn hết stack" : ""}.`);
+  if (res.rangeEq !== undefined) g(`Lợi thế range: cả range của bạn thắng trung bình ${P(res.rangeEq)} trước range đối thủ${res.rangeEq >= 0.55 ? " → bạn có lợi thế, có thể bet thường xuyên với mức nhỏ" : res.rangeEq <= 0.45 ? " → đối thủ có lợi thế, nên check nhiều hơn" : " → hai bên ngang nhau"}.`);
+  if (res.pct !== undefined) g(`Tay bạn nằm trong top ${P(res.pct)} range của chính bạn trên board này (trong ${res.heroRangeN} tổ hợp).`);
+  if (bet > 0) {
+    const mdf = pot / (pot + bet), alpha = bet / (pot + bet);
+    res.mdf = mdf;
+    g(`MDF = pot/(pot+bet) = ${P(mdf)}: để đối thủ không bluff lời với mọi bài, bạn phải giữ lại (call hoặc raise) khoảng ${P(mdf)} range. Bluff của họ cần bạn bỏ ≥ ${P(alpha)} mới có lời.`);
+    if (res.pct !== undefined) {
+      const inside = res.pct <= mdf;
+      g(inside ? `Tay bạn nằm trong phần ${P(mdf)} nên giữ lại → theo GTO đây là bài để tiếp tục.` : `Tay bạn nằm ngoài phần ${P(mdf)} nên giữ lại → theo GTO đây là bài bỏ (trừ khi đối thủ bluff nhiều).`);
+      if (res.act === "fold" && res.pct <= mdf - 0.12) { Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${street}: tỷ lệ chưa đủ nhưng GTO bảo giữ lại` }); say("Theo tỷ lệ thắng thì nên bỏ, nhưng tay bạn khá cao trong range: nếu bỏ hết những bài này, đối thủ bluff gì cũng lời. Đối thủ hay bluff → call, chơi chặt → bỏ."); }
+    }
+  } else if (res.act === "raise" && res.title.startsWith("BET")) {
+    const b = parseFloat(res.title.replace(/[^0-9,]/g, "").replace(",", ".")) || pot * 0.66;
+    const bluff = b / (pot + 2 * b);
+    g(`Với mức bet ${B(b)} vào pot ${B(pot)}${river ? `, ở river range bet của GTO có khoảng ${P(bluff)} bluff (cứ ${Math.round((1 - bluff) / bluff * 10) / 10} bài value thì 1 bluff), và đối thủ cần thắng ≥ ${P(bluff)} để call` : `, đối thủ cần thắng ≥ ${P(bluff)} để call`}.`);
+  }
+  if (bet === 0 && board.length === 3 && inp.heroAgg) g(tex.wet <= 1 ? "Board khô và bạn là người raise preflop: GTO thường c-bet nhỏ (khoảng 1/3 pot) với phần lớn range." : "Board ướt: GTO c-bet ít hơn, bet to (2/3–3/4 pot) với bài mạnh và draw tốt, check bài trung bình.");
   return res;
+}
+
+
+// ---------- Tab Kiến thức: bài học + bảng số tính trực tiếp từ công thức / mô phỏng ----------
+function lcPct(x) { return (Math.round(x * 1000) / 10).toString().replace(".", ",") + "%"; }
+function lcComb(n, k) { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; }
+// xác suất trúng ít nhất 1 out: flop→river (2 lá), flop→turn (1 lá / 47), turn→river (1 lá / 46)
+function outsProb(n) { return { f2: 1 - lcComb(47 - n, 2) / lcComb(47, 2), f1: n / 47, t1: n / 46 }; }
+function betMath(pot, bet) {
+  return { need: bet / (pot + 2 * bet), mdf: pot / (pot + bet), alpha: bet / (pot + bet), bluff: bet / (pot + 2 * bet) };
+}
+
+function renderCalc() {
+  const pot = parseFloat(document.getElementById("lc-pot").value), bet = parseFloat(document.getElementById("lc-bet").value);
+  const out = document.getElementById("lc-out");
+  if (!(pot > 0) || !(bet > 0)) { out.innerHTML = '<div class="ps">Nhập pot và mức bet (số dương).</div>'; return; }
+  const m = betMath(pot, bet);
+  out.innerHTML = `<div class="pk"><div>Call cần thắng<b>${lcPct(m.need)}</b></div><div>MDF (phải giữ)<b>${lcPct(m.mdf)}</b></div><div>Bluff cần bạn bỏ<b>${lcPct(m.alpha)}</b></div></div>
+    <ul><li>Bet ${bet} vào pot ${pot} = ${lcPct(bet / pot)} pot. Call ${bet} để thắng pot ${pot + 2 * bet} → cần thắng ≥ ${lcPct(m.need)}.</li>
+    <li>Người bị bet nên giữ lại khoảng ${lcPct(m.mdf)} range; bỏ nhiều hơn thì người bet bluff bài gì cũng lời.</li>
+    <li>Ở river, range bet cân bằng có khoảng ${lcPct(m.bluff)} là bluff (≈ ${Math.round((1 - m.bluff) / m.bluff * 10) / 10} value : 1 bluff).</li></ul>`;
+}
+
+let KB_DONE = false;
+function renderKB() {
+  if (KB_DONE) return; KB_DONE = true;
+  // bảng outs
+  const outsRows = [[2, "Đôi nhỏ → sám (set)"], [4, "Gutshot (sảnh 1 đầu)"], [6, "Hai lá lớn hơn bàn (overcards)"], [8, "Sảnh 2 đầu"], [9, "Draw thùng"], [12, "Thùng + gutshot"], [15, "Thùng + sảnh 2 đầu"]]
+    .map(([n, t]) => { const p = outsProb(n); return `<tr><td>${t}</td><td>${n}</td><td>${lcPct(p.f1)}</td><td>${lcPct(p.f2)}</td><td>${lcPct(p.t1)}</td><td>${n * 4}% / ${n * 2}%</td></tr>`; }).join("");
+  // bảng MDF
+  const mdfRows = [[0.25, "1/4 pot"], [1 / 3, "1/3 pot"], [0.5, "1/2 pot"], [2 / 3, "2/3 pot"], [0.75, "3/4 pot"], [1, "Pot"], [1.5, "1,5× pot"], [2, "2× pot"]]
+    .map(([b, t]) => { const m = betMath(1, b); return `<tr><td>${t}</td><td>${lcPct(m.need)}</td><td>${lcPct(m.mdf)}</td><td>${lcPct(m.alpha)}</td><td>${lcPct(m.bluff)}</td></tr>`; }).join("");
+  // range mở theo vị trí (lấy đúng range app đang dùng)
+  const posRows = ["UTG", "UTG+1", "MP", "HJ", "CO", "BTN", "SB"].map(p => {
+    const set = rset(R.OPEN[p] || R.OPEN.MP);
+    return `<tr><td>${p}</td><td>${lcPct(combosIn(set) / 1326)}</td><td>${combosIn(set)}</td></tr>`;
+  }).join("");
+  // các cặp đối đầu kinh điển: tính bằng mô phỏng có hạt giống cố định
+  const C = x => x.match(/../g).map(y => RANKS.indexOf(y[0]) * 4 + SUITS.indexOf(y[1]));
+  const rng = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; });
+  const vs = [["AsAh", "KcKd", "Đôi lớn vs đôi nhỏ hơn"], ["AsKd", "QcQh", "Hai lá lớn vs đôi (\"coin flip\")"], ["2s2h", "AcKd", "Đôi nhỏ vs AK"], ["AsKd", "AcQh", "Bị khống chế (AK vs AQ)"], ["AsKd", "Jc9c", "Hai lá lớn vs hai lá nhỏ hơn"], ["JhTh", "AsKd", "Bài nối đồng chất vs AK"], ["AsAh", "7c6c", "AA vs bài nối đồng chất"]]
+    .map(([a, b, t], i) => { const r = simulate(C(a), [], [[C(b)]], 40000, rng(77 + i)); return `<tr><td>${t}</td><td>${RL(a[0])}${SUIT_SYM[a[1]]}${RL(a[2])}${SUIT_SYM[a[3]]} vs ${RL(b[0])}${SUIT_SYM[b[1]]}${RL(b[2])}${SUIT_SYM[b[3]]}</td><td>≈ ${lcPct(r.equity)}</td></tr>`; }).join("");
+
+  const K = (title, html, open) => `<details${open ? " open" : ""}><summary>${title}</summary><div class="kc">${html}</div></details>`;
+  document.getElementById("kb").innerHTML = '<div class="lbl">Bài học</div>' + [
+    K("1. GTO là gì? Khác gì chơi khai thác (exploit)?", `
+      <p><b>GTO (Game Theory Optimal)</b> là cách chơi "cân bằng" theo lý thuyết trò chơi: đối thủ không thể khai thác bạn dù họ chơi kiểu gì. Nếu cả hai cùng chơi GTO, không ai thắng ai về lâu dài; nếu đối thủ chơi lệch khỏi GTO, họ tự thua dần.</p>
+      <p><b>Lời giải GTO</b> là kết quả từ phần mềm "solver" (PioSolver, GTO Wizard...): máy tính thử hàng tỷ ván để tìm, với mỗi tay bài, nên bet/check/call/fold bao nhiêu phần trăm và bet mức nào. Lời giải thường là <b>chiến lược trộn</b>, ví dụ "AJ ở đây bet 1/3 pot 60% số lần, check 40%".</p>
+      <p><b>Chơi khai thác (exploit)</b>: cố ý lệch khỏi GTO để ăn lỗi của đối thủ. Ví dụ đối thủ bỏ bài quá nhiều → bluff nhiều hơn; đối thủ call quá nhiều → bớt bluff, bet value to hơn.</p>
+      <p><b>App này làm gì:</b> preflop dùng bảng range gần với lời giải cho giải đấu (push/fold, reshove). Sau flop app tính chính xác tỷ lệ thắng trước range ước tính của đối thủ, và đưa thêm các con số GTO (MDF, vị trí tay bài trong range, lợi thế range, tỷ lệ value/bluff). App <b>không phải solver</b>: nó không tính tần suất trộn cho từng tay, nên phương án là "nên làm gì nhiều nhất" chứ không phải tần suất chính xác.</p>
+      <div class="ex">Cách học hiệu quả: dùng GTO làm nền khi chưa biết gì về đối thủ, rồi khai thác khi đã thấy họ chơi lệch (quá chặt, quá lỏng, bluff nhiều/ít).</div>`, true),
+    K("2. Pot odds và tỷ lệ thắng (equity)", `
+      <p><b>Equity</b> = phần trăm số lần bạn thắng pot nếu ra hết 5 lá (hòa tính một nửa).</p>
+      <p><b>Pot odds</b>: tỷ lệ thắng tối thiểu để call có lời: <span class="f">cần = call / (pot sau khi bạn call)</span>.</p>
+      <div class="ex">Pot 10BB, đối thủ bet 5BB. Bạn call 5 để thắng 10+5+5 = 20 → cần thắng ≥ 5/20 = 25%.</div>
+      <p>Call có lời khi equity &gt; mức cần. Nhưng sau flop còn bài chưa ra, bạn không luôn "thu được" hết equity: đánh trước (không có vị trí), bài yếu, nhiều người trong pot đều làm giảm phần thực nhận. App trừ hao phần này và ghi rõ là ước tính.</p>`),
+    K("3. Outs và quy tắc 2 – 4", `
+      <p><b>Outs</b> = số lá còn lại làm bài bạn thành bài thắng. Quy tắc nhanh: ở flop (còn 2 lá) nhân <b>4</b>, ở turn (còn 1 lá) nhân <b>2</b>. Bảng dưới là số chính xác:</p>
+      <div class="tw"><table><tr><th>Draw</th><th>Outs</th><th>Flop→turn</th><th>Flop→river</th><th>Turn→river</th><th>Nhẩm ×4/×2</th></tr>${outsRows}</table></div>
+      <p>Lưu ý: quy tắc ×4 hơi cao khi outs ≥ 9 (9 outs nhẩm 36%, thật là ${lcPct(outsProb(9).f2)}). Và "outs bẩn" (lá giúp bạn nhưng cũng giúp đối thủ hơn) nên trừ bớt.</p>`),
+    K("4. Implied odds và reverse implied odds", `
+      <p><b>Implied odds</b>: tiền bạn có thể thắng thêm ở các street sau khi trúng draw. Vì thế đôi nhỏ (set mining), bài nối đồng chất có thể call dù thiếu pot odds một chút — với điều kiện stack còn sâu (thường cần stack hiệu dụng ≥ 15–20 lần số phải call để set mining).</p>
+      <p><b>Reverse implied odds</b>: khi trúng mà vẫn thua bài lớn hơn, bạn mất thêm tiền. Ví dụ KJ trúng K nhưng gặp AK; draw thùng nhỏ gặp thùng lớn. Đây là lý do AJo, KJo hay bị "bỏ" trước người mở raise ở vị trí sớm.</p>`),
+    K("5. Fold equity và all-in", `
+      <p>Khi bạn all-in, bạn thắng theo 2 cách: đối thủ bỏ ngay, hoặc bị call nhưng bài bạn thắng khi lật.</p>
+      <p><span class="f">EV(all-in) = P(bỏ) × pot + P(call) × [equity × pot cuối − số tiền bạn bỏ vào]</span></p>
+      <div class="ex">Pot 4,7BB (trong đó đối thủ đã raise 2,2BB). Bạn đẩy 20BB. Đối thủ bỏ 55%; khi họ call, pot cuối = 2,5 + 20 + 20 = 42,5BB và bạn thắng 40%.<br>EV = 0,55 × 4,7 + 0,45 × (0,40 × 42,5 − 20) = 2,59 − 1,35 ≈ <b>+1,2BB</b> → all-in có lời dù khi bị call bạn là bài yếu hơn.</div>
+      <p>Stack càng ngắn, fold equity càng quan trọng: dưới 15BB, raise rồi bỏ khi bị all-in là lãng phí; đẩy all-in hoặc bỏ là chuẩn.</p>`),
+    K("6. MDF, bluff và mức bet (cốt lõi của GTO sau flop)", `
+      <p><b>MDF (Minimum Defense Frequency)</b>: tỷ lệ range tối thiểu phải giữ lại (call/raise) khi bị bet, để bluff của đối thủ không tự động có lời: <span class="f">MDF = pot / (pot + bet)</span>.</p>
+      <p><b>Alpha</b>: tỷ lệ bạn phải bỏ để một cú bluff hòa vốn: <span class="f">α = bet / (pot + bet)</span>.</p>
+      <p>Ở river, range bet cân bằng chứa tỷ lệ bluff bằng đúng mức equity người call cần: <span class="f">bluff = bet / (pot + 2·bet)</span>.</p>
+      <div class="tw"><table><tr><th>Mức bet</th><th>Call cần</th><th>MDF</th><th>Bluff cần bỏ</th><th>Bluff trong range (river)</th></tr>${mdfRows}</table></div>
+      <p>Đọc bảng: bet càng to → người call cần tỷ lệ thắng cao hơn và được phép bỏ nhiều hơn (MDF thấp hơn), còn người bet được phép bluff nhiều hơn trong range. Bet nhỏ (1/4–1/3) dùng nhiều khi bạn có lợi thế range trên board khô; bet to (3/4–pot, overbet) dùng với range phân cực (bài rất mạnh hoặc bluff).</p>
+      <div class="ex">MDF tính cho cả range, không cho riêng 1 tay. App xếp hạng tay bạn trong range của bạn trên board đó (ví dụ "top 30%"): nếu nằm trong phần MDF thì theo GTO là bài giữ lại.</div>`),
+    K("7. Vị trí và range mở raise", `
+      <p>Đánh sau (có vị trí) giúp bạn thấy đối thủ làm gì trước, kiểm soát pot và thu equity tốt hơn. Vì vậy càng về cuối bàn, range mở càng rộng. Range app đang dùng (bàn 8 người, stack ≥ 25BB):</p>
+      <div class="tw"><table><tr><th>Vị trí</th><th>% bài mở</th><th>Số tổ hợp</th></tr>${posRows}</table></div>
+      <p>Tổ hợp: tổng 1326 cách chia 2 lá. Mỗi đôi có 6 tổ hợp, mỗi bài đồng chất 4, mỗi bài khác chất 12. <b>Blocker</b>: bạn cầm A thì số tổ hợp AA, AK của đối thủ giảm (AA còn 3 thay vì 6).</p>`),
+    K("8. Các cặp đối đầu preflop cần nhớ", `
+      <div class="tw"><table><tr><th>Tình huống</th><th>Bài</th><th>Bài đầu thắng</th></tr>${vs}</table></div>
+      <p>Số tính bằng mô phỏng 40.000 ván (sai số khoảng ±0,5%). "Coin flip" thật ra không đúng 50/50: đôi nhỏ hơi nhỉnh hơn AK khác chất.</p>`),
+    K("9. Kết cấu board và c-bet", `
+      <ul><li><b>Board khô</b> (rời rạc, nhiều chất, ví dụ K♠7♦2♣): người raise preflop có nhiều bài lớn hơn → c-bet nhỏ (~1/3 pot) với phần lớn range.</li>
+      <li><b>Board ướt</b> (liền, cùng chất, ví dụ J♥T♥8♦): nhiều draw, người call preflop trúng nhiều → c-bet ít hơn, bet to (2/3–3/4) với bài mạnh + draw tốt, check bài trung bình.</li>
+      <li><b>Board có đôi</b>: ít ai trúng → bet nhỏ thường xuyên.</li>
+      <li><b>Board 3 lá cùng chất</b>: thận trọng, bet nhỏ hoặc check nhiều; lá thùng cao (A♥, K♥) rất quan trọng.</li></ul>
+      <p><b>Lợi thế range</b>: so trung bình equity của cả range bạn với range đối thủ trên board. App hiện số này trong phần Sau flop.</p>`),
+    K("10. SPR – tỷ lệ stack / pot", `
+      <p><span class="f">SPR = stack hiệu dụng / pot</span> lúc ra flop.</p>
+      <ul><li>SPR ≤ 2: một đôi lớn (top pair kicker tốt, overpair) thường đủ để all-in.</li>
+      <li>SPR 3–6: cân nhắc; top pair chơi khoảng 2 street value.</li>
+      <li>SPR ≥ 6: cần hai đôi, sám trở lên mới nên dồn hết stack; draw và đôi nhỏ có implied odds tốt.</li></ul>
+      <p>Trong giải đấu stack thường nông nên SPR thấp: đó là lý do 3bet trước flop thường đi kèm sẵn sàng all-in.</p>`),
+    K("11. Giải đấu: độ sâu stack, ICM, các giai đoạn", `
+      <ul><li><b>≤ 10–15BB</b>: push/fold (all-in hoặc bỏ). App dùng bảng push/fold theo vị trí.</li>
+      <li><b>15–25BB</b>: mở raise nhỏ hoặc all-in ở cuối bàn; all-in đè (reshove) lên người mở raise là vũ khí chính.</li>
+      <li><b>25–40BB</b>: mở raise 2–2,2BB, 3bet/bỏ nhiều hơn call.</li>
+      <li><b>40BB+</b>: chơi gần như cash game, có thêm call và chơi sau flop.</li></ul>
+      <p><b>ICM</b>: trong giải đấu, chip không bằng tiền. Mất hết chip = mất hết, còn gấp đôi chip không gấp đôi tiền thưởng. Vì vậy gần <b>bong bóng</b> (sắp vào tiền) và ở <b>bàn chung kết</b>, bạn cần equity cao hơn mới call all-in — app cộng thêm khoảng 2–9% tùy giai đoạn và stack (stack lớn được ép người khác, stack trung bình phải chặt nhất).</p>
+      <ul><li><b>Đầu giải</b>: stack sâu, chơi chặt-hung hăng, tránh rủi ro lớn với bài trung bình.</li>
+      <li><b>Đóng đăng ký</b>: blind tăng, ante lớn → ăn blind nhiều hơn ở cuối bàn.</li>
+      <li><b>Bong bóng</b>: stack lớn ép mạnh; stack trung bình tránh va chạm; stack ngắn tìm cơ hội all-in trước khi quá ngắn.</li>
+      <li><b>Vào tiền (ITM)</b>: nhiều người thả lỏng → cơ hội tích chip.</li>
+      <li><b>Bàn chung kết</b>: mỗi bậc thưởng tăng nhiều, ICM mạnh nhất.</li></ul>`),
+    K("12. Sai lầm hay gặp", `
+      <ul><li>Limp (chỉ bỏ 1BB) khi chưa ai vào pot ở vị trí không phải SB.</li>
+      <li>Call raise với bài bị khống chế (AJo, KQo, KJo) trước người mở raise ở vị trí sớm.</li>
+      <li>Raise rồi bỏ khi stack ≤ 15BB (nên all-in hoặc bỏ ngay).</li>
+      <li>Call all-in chỉ vì "bài đẹp" mà không tính tỷ lệ cần và ICM.</li>
+      <li>Bỏ quá nhiều khi bị bet nhỏ (vi phạm MDF) → bị bluff liên tục.</li>
+      <li>Đuổi draw không đủ tỷ lệ khi stack nông (không có implied odds).</li>
+      <li>Bluff người chơi call quá nhiều; bet value mỏng với người chơi chặt.</li></ul>`)
+  ].join("");
+  ["lc-pot", "lc-bet"].forEach(id => document.getElementById(id).addEventListener("input", renderCalc));
+  renderCalc();
 }
 
 
@@ -2000,8 +2225,10 @@ function setAct(p, a) {
   st.acts[p] = a;
   if (a !== "raise") delete st.sizes[p];
   // phía sau bạn chỉ tính một người raise lại / all-in (sau khi bạn đã mở raise)
-  if (after && a !== "none") seatsAfter(st.hero, st.max).forEach(q => { if (q !== p) { st.acts[q] = "none"; delete st.sizes[q]; } });
-  if (after && a !== "none") TP().slice(0, TP().indexOf(st.hero)).forEach(q => { if (["raise", "allin", "call"].includes(st.acts[q])) st.acts[q] = "fold"; });
+  // ghế sau bạn "call" (theo bạn vào pot) không loại trừ ai; raise lại / all-in thì chỉ một người
+  const agg = a === "raise" || a === "allin";
+  if (after && agg) seatsAfter(st.hero, st.max).forEach(q => { if (q !== p && ["raise", "allin"].includes(st.acts[q])) { st.acts[q] = "none"; delete st.sizes[q]; } });
+  if (after && agg) TP().slice(0, TP().indexOf(st.hero)).forEach(q => { if (["raise", "allin", "call"].includes(st.acts[q])) st.acts[q] = "fold"; });
   if (!after && ["raise", "allin", "call"].includes(a)) seatsAfter(st.hero, st.max).forEach(q => st.acts[q] = "none");
 }
 // giữ hàm cũ cho tương thích: chạm liên tiếp đổi vòng hành động
@@ -2024,11 +2251,11 @@ function openSheet(p) {
   const quick = [8, 10, 12, 15, 20, 25, 30, 40, 60, 100];
   let acts;
   if (hero) acts = [];
-  else if (after) acts = [["none", "Chưa / bỏ bài"], ["raise", "Raise lại"], ["allin", "All-in"]];
+  else if (after) acts = [["none", "Chưa / bỏ"], ["call", "Call"], ["raise", "Raise lại"], ["allin", "All-in"]];
   else acts = [["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]];
   const defSize = st.sizes[p] || (raisedBefore || after ? 6 : (p === "SB" ? 3 : 2.2));
   card.innerHTML = `
-    <div class="sh-head"><b>${hero ? "Bạn · " + p : p}</b><span>${hero ? "Hành động, vị trí và stack của bạn" : after ? "Ghế này hành động sau bạn: chỉ chọn khi họ raise lại hoặc all-in sau lượt raise của bạn" : "Ghế này hành động trước bạn"}</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
+    <div class="sh-head"><b>${hero ? "Bạn · " + p : p}</b><span>${hero ? "Hành động, vị trí và stack của bạn" : after ? "Ghế này hành động sau bạn: chọn Call nếu họ theo lượt raise của bạn (dùng cho phần sau flop), Raise lại / All-in nếu họ đè lên bạn" : "Ghế này hành động trước bạn"}</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
     ${hero ? `<div class="lbl">Hành động</div>
     <div class="sh-acts" id="sh-my-ab">${[["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]].map(([v, l]) => `<button data-my="${v}" class="a-${v}" aria-pressed="${MY.a === v}">${l}</button>`).join("")}</div>
     <div class="my-res" id="sh-my-res"></div>
@@ -2270,7 +2497,7 @@ function renderActs() {
     }
     const after = i > hi, a = actOf(st, p);
     const raisedBefore = L.slice(0, i).some(q => q !== st.hero && ["raise", "allin"].includes(actOf(st, q)));
-    const opts = after ? [["none", "Chưa"], ["raise", "Raise lại"], ["allin", "All-in"]] : [["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]];
+    const opts = after ? [["none", "Chưa"], ["call", "Call"], ["raise", "Raise lại"], ["allin", "All-in"]] : [["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]];
     const sz = a === "raise" ? `<span class="szw"><span class="x">Raise lên</span><input class="sz" data-sz="${p}" type="number" inputmode="decimal" min="1" step="0.1" value="${st.sizes[p] || (raisedBefore || after ? 6 : (p === "SB" ? 3 : 2.2))}" aria-label="Raise lên bao nhiêu BB"><span class="x">BB</span></span>` : "";
     const sk = st.stacks[p];
     return `<div class="arow${after ? " after" : ""}${sk <= 15 ? " short" : ""}"><div class="pn">${p}<small>${after ? "sau bạn" : "trước bạn"}</small></div><div class="ab">${opts.map(([v, l]) => `<button data-p="${p}" data-a="${v}" class="a-${v}" aria-pressed="${a === v}">${l}</button>`).join("")}${sz}</div><input class="stk" data-stk="${p}" type="number" inputmode="decimal" min="1" value="${sk}" aria-label="Stack ${p} (BB)"></div>`;
@@ -2991,7 +3218,7 @@ function initSim() { renderLobby(); simMode("lobby"); }
 
 // ---------- tabs ----------
 function setTab(t) {
-  ["look", "train", "prog", "sim"].forEach(k => {
+  ["look", "train", "prog", "sim", "learn"].forEach(k => {
     document.getElementById("tab-" + k).setAttribute("aria-selected", k === t);
     document.body.classList.toggle("mode-" + k, k === t);
   });
@@ -3006,6 +3233,15 @@ function setTab(t) {
     }
   } else if (t === "sim") {
     if (SU.T) renderHud(); else { renderLobby(); document.getElementById("top-phase").textContent = "Giả lập"; }
+  } else if (t === "learn") {
+    renderKB();
+    const v = document.getElementById("verdict"); v.className = "verdict v-na";
+    document.getElementById("v-act").textContent = "Kiến thức";
+    document.getElementById("v-sub").textContent = "Công thức, bảng số và nguyên tắc GTO cho giải đấu";
+    document.getElementById("v-hand").innerHTML = ""; document.getElementById("v-eq").hidden = true;
+    const ch = document.getElementById("v-opts"); if (ch) { ch.hidden = true; ch.innerHTML = ""; }
+    document.getElementById("opts-panel").hidden = true;
+    document.getElementById("top-phase").textContent = "Kiến thức";
   } else {
     renderProgress();
     const all = P.hist.length, ok = P.hist.filter(x => x.ok).length;
@@ -3015,13 +3251,14 @@ function setTab(t) {
     document.getElementById("v-hand").innerHTML = ""; document.getElementById("v-eq").hidden = true;
     document.getElementById("top-phase").textContent = "Tiến độ";
   }
-  const hash = { look: "tra-cuu", train: "luyen-tap", prog: "tien-do", sim: "gia-lap" }[t];
+  const hash = { look: "tra-cuu", train: "luyen-tap", prog: "tien-do", sim: "gia-lap", learn: "kien-thuc" }[t];
   try { if (location.hash !== "#" + hash) history.replaceState(null, "", "#" + hash); } catch (e) {}
 }
 document.getElementById("tab-look").onclick = () => setTab("look");
 document.getElementById("tab-train").onclick = () => setTab("train");
 document.getElementById("tab-prog").onclick = () => setTab("prog");
 document.getElementById("tab-sim").onclick = () => setTab("sim");
+document.getElementById("tab-learn").onclick = () => setTab("learn");
 
 // ---- cài như ứng dụng (PWA) ----
 let deferredInstall = null;
@@ -3045,7 +3282,7 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 renderInstall();
 
 // ---------- sau flop ----------
-const PF = { s1: 3, s2: 2, board: [], n: 1, bet: 0, ov: {}, key: "" };
+const PF = { s1: 3, s2: 2, board: [], bet: 0, ov: {}, key: "" };
 const PF_ORDER = ["SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"];
 const PF_SUITS = [3, 2, 1, 0]; // ♠ ♥ ♦ ♣
 const SSYM = ["♣", "♦", "♥", "♠"], SCLS = ["sc-c", "sc-d", "sc-h", "sc-s"];
@@ -3064,15 +3301,19 @@ function pfAuto() {
   const rz = before.filter(p => ["raise", "allin"].includes(actOf(st, p)));
   const after3 = seatsAfter(st.hero).filter(p => ["raise", "allin"].includes(actOf(st, p)));
   const limps = before.filter(p => actOf(st, p) === "call");
-  let opp, how, size;
-  if (after3.length) { opp = after3[0]; how = "3bet"; size = st.sizes[opp] || 6; }
-  else if (rz.length) { opp = rz[rz.length - 1]; how = "raise"; size = st.sizes[opp] || (opp === "SB" ? 3 : 2.2); }
-  else if (limps.length) { opp = limps[0]; how = st.hero === "BB" ? "limp" : "call"; size = st.hero === "BB" ? 1 : 2.2; }
-  else if (st.hero === "BB") { opp = "SB"; how = "limp"; size = 1; }
-  else { opp = "BB"; how = "call"; size = st.hero === "SB" ? 3 : 2.2; }
-  const dead = (["SB", "BB"].filter(b => b !== st.hero && b !== opp).reduce((t, b) => t + (b === "SB" ? 0.5 : 1), 0)) + 1;
-  const pot = Math.round((2 * size + dead + limps.filter(p => p !== opp).length * 1) * 10) / 10;
-  return { opp, how, pot, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10) };
+  const callsAfter = seatsAfter(st.hero).filter(p => actOf(st, p) === "call");
+  let opp, how, size, heroHow;
+  if (after3.length) { opp = after3[0]; how = "3bet"; heroHow = "raise"; size = st.sizes[opp] || 6; }
+  else if (rz.length) { opp = rz[rz.length - 1]; how = "raise"; heroHow = "call"; size = st.sizes[opp] || (opp === "SB" ? 3 : 2.2); }
+  else if (callsAfter.length) { opp = callsAfter[0]; how = "call"; heroHow = st.hero === "BB" ? "check" : "raise"; size = st.hero === "SB" ? 3 : 2.2; }
+  else if (limps.length) { opp = limps[0]; how = st.hero === "BB" ? "limp" : "call"; heroHow = st.hero === "BB" ? "check" : "raise"; size = st.hero === "BB" ? 1 : 2.2; }
+  else if (st.hero === "BB") { opp = "SB"; how = "limp"; heroHow = "check"; size = 1; }
+  else { opp = "BB"; how = "call"; heroHow = "raise"; size = st.hero === "SB" ? 3 : 2.2; }
+  const extra = new Set(callsAfter.concat(limps).concat(before.filter(p => actOf(st, p) === "call" && rz.length)).filter(p => p !== opp));
+  const inPot = new Set([opp, ...extra]);
+  const dead = (["SB", "BB"].filter(b => b !== st.hero && !inPot.has(b)).reduce((t, b) => t + (b === "SB" ? 0.5 : 1), 0)) + 1;
+  const pot = Math.round(((2 + extra.size) * size + dead) * 10) / 10;
+  return { opp, how, heroHow, n: Math.min(4, 1 + extra.size), pot, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10) };
 }
 function pfVal(k) { return PF.ov[k] !== undefined ? PF.ov[k] : pfAuto()[k]; }
 function renderPF() {
@@ -3094,7 +3335,9 @@ function renderPF() {
   const opp = pfVal("opp"), how = pfVal("how");
   document.getElementById("pf-opp").innerHTML = posList(st.max).filter(p => p !== st.hero).map(p => `<button type="button" data-o="${p}" aria-pressed="${p === opp}">${p}</button>`).join("");
   document.getElementById("pf-how").innerHTML = PF_HOW.map(([v, l]) => `<button type="button" data-h="${v}" aria-pressed="${v === how}" style="padding:8px 10px">${l}</button>`).join("");
-  document.getElementById("pf-n").innerHTML = [1, 2, 3, 4].map(n => `<button type="button" data-n="${n}" aria-pressed="${PF.n === n}">${n}</button>`).join("");
+  const hh = pfVal("heroHow"), nn = pfVal("n");
+  document.getElementById("pf-hhow").innerHTML = PF_HOW.map(([v, l]) => `<button type="button" data-hh="${v}" aria-pressed="${v === hh}" style="padding:8px 10px">${l}</button>`).join("");
+  document.getElementById("pf-n").innerHTML = [1, 2, 3, 4].map(n => `<button type="button" data-n="${n}" aria-pressed="${nn === n}">${n}</button>`).join("");
   const setIn = (id, v) => { const el = document.getElementById(id); if (document.activeElement !== el) el.value = v; };
   setIn("pf-pot", pfVal("pot")); setIn("pf-bet", PF.bet || 0); setIn("pf-stk", pfVal("stk"));
   pfCompute();
@@ -3104,13 +3347,14 @@ function pfCompute() {
   if (!hero || PF.board.length < 3) { box.innerHTML = '<div class="ps">Chưa có board: phương án ở khung trên cùng là cho preflop.</div>'; PF.res = null; if (PF.shown && LAST && handStr()) { PF.shown = false; showVerdict(LAST.r, LAST.hand, heroCardsFor(LAST.hand)); } return null; }
   const opp = pfVal("opp");
   const ip = PF_ORDER.indexOf(st.hero) > PF_ORDER.indexOf(opp);
-  const r = postflop({ hero, board: PF.board, how: pfVal("how"), opp, nOpp: PF.n, pot: +pfVal("pot") || 1, bet: +PF.bet || 0, stack: +pfVal("stk") || 0, ip, iters: 8000 });
+  const r = postflop({ hero, board: PF.board, how: pfVal("how"), opp, nOpp: pfVal("n"), pot: +pfVal("pot") || 1, bet: +PF.bet || 0, stack: +pfVal("stk") || 0, ip, iters: 8000, heroHow: pfVal("heroHow"), heroPos: st.hero, heroAgg: ["raise", "3bet"].includes(pfVal("heroHow")), rangeIters: 60 });
   PF.res = r;
   const P = x => Math.round(x * 100) + "%";
   const col = { raise: "var(--a-raise)", allin: "var(--a-allin)", call: "var(--a-call)", check: "var(--a-check)", close: "var(--a-close)", fold: "var(--muted)" }[r.act];
   box.innerHTML = `<div class="pt" style="--c:${col}">${r.title}</div><div class="ps">${r.sub} · ${ip ? "bạn đánh sau (có vị trí)" : "bạn đánh trước"}</div>
     <div class="pk"><div>Bài của bạn<b style="font-size:13px">${r.made.name}</b></div><div>Thắng<b>${P(r.eq)}</b></div><div>${r.need ? "Cần" : "Outs"}<b>${r.need ? P(r.need) : r.outs.n}</b></div></div>
-    <ul>${r.reasons.map(x => `<li>${x}</li>`).join("")}</ul>`;
+    <ul>${r.reasons.map(x => `<li>${x}</li>`).join("")}</ul>
+    ${r.gto.length ? `<div class="pf-gto"><div class="pf-sub">Góc nhìn GTO</div><ul>${r.gto.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}`;
   // khung trên cùng hiện phương án của street hiện tại
   PF.shown = true;
   const v = document.getElementById("verdict");
@@ -3133,7 +3377,8 @@ function initPF() {
     else if (d.s !== undefined) { if (d.i === "0") { PF.s1 = +d.s; } else PF.s2 = +d.s; const h = handStr(); if (h && h.length === 3 && h[2] === "s") { PF.s1 = PF.s2 = +d.s; } }
     else if (d.o) PF.ov.opp = d.o;
     else if (d.h) PF.ov.how = d.h;
-    else if (d.n) PF.n = +d.n;
+    else if (d.n) PF.ov.n = +d.n;
+    else if (d.hh) PF.ov.heroHow = d.hh;
     else if (t.id === "pf-clear") { PF.board = []; PF.bet = 0; }
     else return;
     renderPF();
@@ -3207,6 +3452,7 @@ initSim();
 initFold();
 if (location.hash === "#luyen-tap") setTab("train");
 else if (location.hash === "#gia-lap") setTab("sim");
+else if (location.hash === "#kien-thuc") setTab("learn");
 else if (location.hash === "#tien-do") setTab("prog");
 
 </script>
