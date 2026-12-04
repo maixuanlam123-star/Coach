@@ -179,6 +179,43 @@ h1 { font: 700 21px/1 var(--font-display); letter-spacing: .04em; text-transform
 .nav button svg { width: 22px; height: 22px; }
 .nav button[aria-selected="true"] { color: var(--accent); background: rgba(45,212,167,.1); }
 [hidden] { display: none !important; }
+.betchips { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; pointer-events: none; z-index: 2; }
+.betchips .stackc { position: relative; width: 18px; height: 18px; }
+.betchips .stackc i { position: absolute; left: 0; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fde68a 0 30%, #d97706 31% 44%, #fde68a 45% 58%, #b45309 59%); border: 1px solid #7c2d12; box-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.betchips .stackc i:nth-child(1) { top: 0; } .betchips .stackc i:nth-child(2) { top: -4px; } .betchips .stackc i:nth-child(3) { top: -8px; }
+.betchips.allin .stackc i { background: radial-gradient(circle, #ddd6fe 0 30%, #7c3aed 31% 44%, #ddd6fe 45% 58%, #5b21b6 59%); border-color: #3b0764; }
+.betchips b { font: 800 12px/1 var(--font-body); color: #fff; background: rgba(0,0,0,.55); padding: 3px 6px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.guide { font-size: 13.5px; line-height: 1.5; color: #d6deea; background: rgba(45,212,167,.07); border-color: rgba(45,212,167,.3); }
+.guide b { color: var(--accent); }
+.lbl.step { color: var(--gold); font-size: 13px; }
+.lbl .opt { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--muted); }
+.toggle.small { font-size: 12.5px; font-weight: 600; gap: 6px; } .toggle.small input { width: 16px; height: 16px; }
+.acts-list { display: flex; flex-direction: column; gap: 6px; }
+.arow { display: grid; grid-template-columns: 50px 1fr 52px; gap: 6px; align-items: center; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 7px 8px; }
+.arow .pn { font: 800 15px/1.05 var(--font-display); letter-spacing: .02em; }
+.arow .pn small { display: block; font: 600 10px/1.2 var(--font-body); color: var(--muted); letter-spacing: 0; }
+.arow .ab { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-items: center; }
+.arow.after .ab { grid-template-columns: repeat(3, 1fr); }
+.arow .ab .szw { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.arow .ab button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 2px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.arow .ab button[aria-pressed="true"].a-fold, .arow .ab button[aria-pressed="true"].a-none { background: #475569; color: #fff; border-color: #475569; }
+.arow .ab button[aria-pressed="true"].a-call { background: var(--a-call); color: #04202e; border-color: var(--a-call); }
+.arow .ab button[aria-pressed="true"].a-raise { background: var(--a-raise); color: #04210f; border-color: var(--a-raise); }
+.arow .ab button[aria-pressed="true"].a-allin { background: var(--a-allin); color: #1a0b3a; border-color: var(--a-allin); }
+.arow .ab input.sz { width: 58px; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--a-raise); background: var(--surface); color: var(--ink); font: 700 13px var(--font-body); }
+.arow .ab .x { font-size: 11px; color: var(--muted); }
+.arow input.stk { width: 100%; padding: 7px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 14px var(--font-body); font-variant-numeric: tabular-nums; text-align: center; }
+.arow.short input.stk { border-color: rgba(248,113,113,.6); }
+.arow.after { opacity: .85; border-style: dashed; }
+.arow.me { background: linear-gradient(135deg, rgba(245,196,81,.14), var(--bg2)); border-color: rgba(245,196,81,.55); }
+.arow.me .pn { color: var(--gold); }
+.arow.me .ab button { color: var(--ink); }
+.arow.me .ab button.right { box-shadow: 0 0 0 2px var(--a-raise); }
+.arow.me .ab button.picked.wrong { box-shadow: 0 0 0 2px var(--bad); }
+.my-res { grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
+.my-res.ok { color: var(--a-raise); } .my-res.no { color: var(--bad); } .my-res.alt { color: var(--a-close); }
+.seat.off { opacity: .25; transform: translate(-50%, -50%) scale(.7); }
+.seat.off .badge { display: none; }
 .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
 .sheet-bg { position: absolute; inset: 0; background: rgba(3,6,12,.6); backdrop-filter: blur(2px); }
 .sheet-card { position: relative; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
@@ -338,8 +375,7 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 }
 @media (min-width: 1100px) {
   .app { grid-template-columns: 460px 1fr; }
-  body.mode-look #look-r { display: block; columns: 2; column-gap: 14px; }
-  #look-r > .panel { break-inside: avoid; margin-bottom: 14px; }
+
 }
 @media (min-width: 700px) and (max-height: 760px) {
   .table-wrap { aspect-ratio: 1 / 0.78; }
@@ -367,7 +403,7 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
   <div class="view look" id="look-l">
     <div class="table-wrap" id="table"></div>
     <div class="panel" id="why">
-      <div class="lbl">Vì sao</div>
+      <div class="lbl">Vì sao app khuyên như vậy</div>
       <ul class="reason" id="reason"></ul>
       <div class="rgrid-title" id="chart-title"></div>
       <div class="rgrid" id="chart"></div>
@@ -466,8 +502,12 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 
   <div class="view look" id="look-r">
 
+    <div class="panel guide">
+      <b>Cách dùng:</b> ① chọn 2 lá bài → ② chọn vị trí và stack của bạn → ③ nhập hành động của những người trước bạn. Phương án hiện ngay ở khung trên cùng.
+    </div>
+
     <div class="panel">
-      <div class="lbl">Bài của bạn</div>
+      <div class="lbl step">① Bài của bạn</div>
       <div class="ranks" id="ranks"></div>
       <div class="row" style="justify-content:space-between">
         <div class="seg" id="suit"><button data-v="o" aria-pressed="true">Khác chất</button><button data-v="s" aria-pressed="false">Đồng chất</button></div>
@@ -476,34 +516,39 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
     </div>
 
     <div class="panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl">Giải đấu</div><div class="seg" id="tmax"><button data-v="8">Bàn 8 người</button><button data-v="9">Bàn 9 người</button></div></div>
+      <div class="row" style="justify-content:space-between"><div class="lbl step">② Vị trí và stack của bạn</div><div class="seg" id="tmax"><button data-v="8">Bàn 8</button><button data-v="9">Bàn 9</button></div></div>
+      <div class="chips" id="pos"></div>
+      <div class="lbl">Stack của bạn (BB)</div>
+      <div class="chips" id="stack"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><div class="lbl step">③ Hành động từng vị trí</div><label class="toggle small"><input type="checkbox" id="hide-fold"> Ẩn ghế Fold trên bàn</label></div>
+      <div class="foot">Theo thứ tự hành động. Nhập những người trước bạn đã làm gì; người sau bạn chỉ nhập khi họ raise lại hoặc all-in sau lượt raise của bạn. Ô số là stack (BB).</div>
+      <div class="acts-list" id="acts-list"></div>
+      <button class="btn" id="reset">Ván mới: mọi người về Fold</button>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><div class="lbl">Thông tin giải đấu <span class="opt">(không bắt buộc)</span></div></div>
       <div class="nums">
         <label>Tổng người chơi<input id="n-total" type="number" inputmode="numeric" min="2"></label>
         <label>Còn lại<input id="n-left" type="number" inputmode="numeric" min="1"></label>
         <label>Có giải (ITM)<input id="n-itm" type="number" inputmode="numeric" min="1"></label>
       </div>
       <div class="tour-sum" id="tour-sum"></div>
-      <div class="row" style="justify-content:space-between"><div class="lbl">Giai đoạn</div><button class="mode" id="phase-mode"></button></div>
+      <div class="row" style="justify-content:space-between"><div class="lbl">Giai đoạn giải</div><button class="mode" id="phase-mode"></button></div>
       <div class="seg phase" id="phase"><button data-v="early">Đầu giải</button><button data-v="late">Đóng ĐK</button><button data-v="bubble">Bong bóng</button><button data-v="itm">Có tiền</button><button data-v="final">Chung kết</button></div>
-      <details class="tips" open><summary id="tips-title">Mẹo giai đoạn này</summary><ul class="reason" id="tips"></ul></details>
-    </div>
-
-    <div class="panel">
-      <div class="lbl">Vị trí của bạn</div>
-      <div class="chips" id="pos"></div>
-      <div class="lbl">Stack của bạn (BB)</div>
-      <div class="chips" id="stack"></div>
-      <div class="lbl">Stack từng ghế (BB)</div>
-      <div class="stacks" id="stacks"></div>
-      <div class="foot">Ghế viền đỏ: còn 15BB trở xuống, hay all-in. Người all-in dùng đúng stack của ghế đó.</div>
+      <details class="tips"><summary id="tips-title">Mẹo giai đoạn này</summary><ul class="reason" id="tips"></ul></details>
     </div>
 
     <div class="panel">
       <div class="row" style="justify-content:space-between">
-        <div class="lbl">Đối thủ chơi</div>
+        <div class="lbl">Kiểu chơi của đối thủ <span class="opt">(không bắt buộc)</span></div>
         <div class="seg" id="style"><button data-v="tight" aria-pressed="false">Chặt</button><button data-v="normal" aria-pressed="true">Bình thường</button><button data-v="loose" aria-pressed="false">Lỏng</button></div>
       </div>
-      <button class="btn" id="reset">Ván mới: mọi người về Fold</button>
+      <div class="foot">Chặt: chỉ chơi bài mạnh. Lỏng: chơi nhiều bài, hay all-in liều. Chọn theo cảm nhận về bàn của bạn.</div>
+      <details class="tips"><summary>Nhập nhanh stack cả bàn</summary><div class="stacks" id="stacks" style="margin-top:8px"></div><div class="foot">Ghế viền đỏ: còn 15BB trở xuống.</div></details>
     </div>
 
     </div>
@@ -937,14 +982,18 @@ function decide(st) {
     const inBlind = hp === "SB" || hp === "BB";
     const f = villainF(st) * heroF(st);
     const E = Math.min(H, stackOf(st, op));
+    // pot hiện có: tiền raise + người call + blind + ante (blind của bạn đã tính trong blind)
+    const potNow = szOf(H, op) * (1 + callsB.length) + (op === "SB" ? 1 : op === "BB" ? 0.5 : 1.5) + ANTE;
     const ctx = `${op} mở raise${_sizes && _sizes[op] > 0 ? " " + fmt(_sizes[op]) + "BB" : ""}` + (callsB.length ? `, ${callsB.length} người call` : "") + (E < H ? ` (${op} chỉ có ${fmt(E)}BB)` : "");
     if (E <= 25) {
       const jamTxt = reshoveTxt(rk(st, op), hp, E, callsB.length > 0);
       const jam = adjust(rset(jamTxt), f);
       if (jam.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: ctx, chart: { set: jam, label: `Bài all-in đè khi ${op} mở raise (${fmt(E)}BB)` } },
-        push(res, `Stack hiệu dụng ${fmt(E)}BB, all-in đè lên lượt raise tốt hơn call: bạn thường thắng ngay pot khoảng ${fmt(szOf(H, op) + 1.5 + ANTE)}BB, nếu bị call vẫn có cơ hội.`));
-      if (hp === "BB" && !early && E > 12 && szOf(H, op) <= 3 && rset(R.BB_CALL_VS_LATE).has(hand)) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: rset(R.BB_CALL_VS_LATE), label: "Bài BB call được khi bị raise từ vị trí muộn" } },
-        push(res, `Bạn ở BB, chỉ cần bỏ thêm ${fmt(szOf(H, op) - 1)}BB vào pot đã có khoảng ${fmt(szOf(H, op) + 1.5 + ANTE)}BB. Tỷ lệ pot tốt nên call được khá rộng.`));
+        push(res, `Stack hiệu dụng ${fmt(E)}BB, all-in đè lên lượt raise tốt hơn call: bạn thường thắng ngay pot khoảng ${fmt(potNow)}BB, nếu bị call vẫn có cơ hội.`));
+      // BB đóng vòng cược, giá call rẻ: call được khá rộng (chặt hơn khi người raise ở vị trí sớm hoặc đã có người call)
+      const bbCall = early ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE;
+      if (hp === "BB" && E > 12 && szOf(H, op) <= 3 && rset(bbCall).has(hand)) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: rset(bbCall), label: early ? "Bài BB call được khi bị raise sớm hoặc có người call" : "Bài BB call được khi bị raise từ vị trí muộn" } },
+        push(res, `Bạn ở BB, chỉ cần bỏ thêm ${fmt(szOf(H, op) - 1)}BB vào pot đã có khoảng ${fmt(potNow)}BB. Tỷ lệ pot tốt nên call được khá rộng.`));
       return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctx, chart: { set: jam, label: `Bài all-in đè khi ${op} mở raise (${fmt(E)}BB)` } },
         push(res, `Stack hiệu dụng ${fmt(E)}BB, gặp raise thì chủ yếu là all-in hoặc bỏ. ${hand} không đủ mạnh.`));
     }
@@ -1467,11 +1516,11 @@ const SEAT_ORDER = POS; // UTG..BB
 const ACT_LABEL = { fold: "Fold", raise: "Raise", allin: "All-in", call: "Call", limp: "Limp", none: "Chưa" };
 
 // ---------- state ----------
-const st = { hero: "BTN", r1: "A", r2: "J", suited: false, stack: 25, acts: {}, stacks: {}, style: "normal", phase: "late", phaseMode: "auto", tour: { total: 180, left: 105, itm: 27 }, max: 8, sizes: {} };
+const st = { hero: "BTN", r1: "A", r2: "J", suited: false, stack: 25, acts: {}, stacks: {}, style: "normal", phase: "late", phaseMode: "auto", tour: { total: 180, left: 105, itm: 27 }, max: 8, sizes: {}, hideFold: true };
 POS9.forEach(p => st.stacks[p] = 25);
 const TP = () => posList(st.max);
-try { const sv = JSON.parse(localStorage.getItem("coach-state") || "null"); if (sv) { if (sv.tour) st.tour = sv.tour; if (sv.stacks) Object.assign(st.stacks, sv.stacks); if (sv.phaseMode) st.phaseMode = sv.phaseMode; if (sv.phase) st.phase = sv.phase; if (sv.max === 9) st.max = 9; } } catch (e) {}
-function saveState() { try { localStorage.setItem("coach-state", JSON.stringify({ tour: st.tour, stacks: st.stacks, phaseMode: st.phaseMode, phase: st.phase, max: st.max })); } catch (e) {} }
+try { const sv = JSON.parse(localStorage.getItem("coach-state") || "null"); if (sv) { if (sv.tour) st.tour = sv.tour; if (sv.stacks) Object.assign(st.stacks, sv.stacks); if (sv.phaseMode) st.phaseMode = sv.phaseMode; if (sv.phase) st.phase = sv.phase; if (sv.max === 9) st.max = 9; if (sv.hideFold === false) st.hideFold = false; } } catch (e) {}
+function saveState() { try { localStorage.setItem("coach-state", JSON.stringify({ tour: st.tour, stacks: st.stacks, phaseMode: st.phaseMode, phase: st.phase, max: st.max, hideFold: st.hideFold })); } catch (e) {} }
 function handStr() {
   if (!st.r1 || !st.r2) return null;
   const a = RANKS.indexOf(st.r1), b = RANKS.indexOf(st.r2);
@@ -1489,6 +1538,30 @@ function seatsAfter(hero, max) { const L = posList(max || st.max); return L.slic
 function defaultAct(p, hero, max) { return seatsAfter(hero, max).includes(p) ? "none" : "fold"; }
 function actOf(s, p) { return s.acts[p] || defaultAct(p, s.hero, s.max); }
 
+// ---------- chip đã vào pot (BB) ----------
+function potChips(s) {
+  const L = posList(s.max), hi = L.indexOf(s.hero), out = {};
+  const sz = p => (s.sizes && s.sizes[p] > 0) ? s.sizes[p] : null;
+  const stk = p => p === s.hero ? s.stack : ((s.stacks && s.stacks[p]) || 25);
+  out.SB = Math.min(0.5, stk("SB")); out.BB = Math.min(1, stk("BB"));
+  let cur = 1, raises = 0;
+  const act = (p, a) => {
+    if (a === "call") out[p] = Math.min(stk(p), cur);
+    else if (a === "raise") { const v = sz(p) || (raises ? cur * 3 : (p === "SB" ? 3 : 2.2)); out[p] = Math.min(stk(p), v); cur = Math.max(cur, out[p]); raises++; }
+    else if (a === "allin") { out[p] = stk(p); cur = Math.max(cur, out[p]); raises++; }
+  };
+  L.slice(0, hi).forEach(p => act(p, actOf(s, p)));
+  const after = L.slice(hi + 1).filter(p => ["raise", "allin"].includes(actOf(s, p)));
+  if (after.length) { // bạn đã mở raise rồi bị raise lại
+    out[s.hero] = Math.min(s.stack, s.hero === "SB" ? (s.stack > 25 ? 3 : 2.5) : (s.stack > 40 ? 2.2 : 2)); cur = out[s.hero]; raises = 1;
+    after.forEach(p => act(p, actOf(s, p)));
+  }
+  let total = 1; // BB ante
+  for (const k in out) total += out[k] || 0;
+  return { out, total };
+}
+const bbTxt = x => (Math.round(x * 10) / 10).toString().replace(".", ",");
+
 // ---------- table render ----------
 function renderTable(el, s, interactive, onTap) {
   el.innerHTML = "";
@@ -1496,9 +1569,10 @@ function renderTable(el, s, interactive, onTap) {
   felt.className = "felt";
   const PL = posList(s.max);
   const anyAgg = PL.some(p => p !== s.hero && ["raise", "allin", "call", "limp"].includes(actOf(s, p)));
+  const PC = potChips(s);
   felt.innerHTML = interactive
-    ? `<div class="pot">BẠN Ở ${s.hero}</div><div class="hint">Chạm vào ghế bất kỳ để chọn hành động và nhập stack</div>`
-    : `<div class="pot">${s.hero}</div><div class="hint">${s.stack}BB</div>`;
+    ? `<div class="pot">Pot ${bbTxt(PC.total)}BB</div><div class="hint">gồm ante 1BB · Bạn ở ${s.hero}<br>Chạm ghế để nhập hành động, stack</div>`
+    : `<div class="pot">Pot ${bbTxt(PC.total)}BB</div><div class="hint">Bạn ở ${s.hero} · ${s.stack}BB</div>`;
   el.appendChild(felt);
   const hi = PL.indexOf(s.hero), NS = PL.length;
   // ghế sau bạn nằm theo chiều kim đồng hồ: dưới → trái → trên → phải
@@ -1521,6 +1595,7 @@ function renderTable(el, s, interactive, onTap) {
       if (a === "call" && !raisedBefore) { label = "Limp"; }
       if (a === "raise" && s.sizes && s.sizes[p] > 0) label = `Raise ${String(s.sizes[p]).replace(".", ",")}`;
       b.classList.add("a-" + a);
+      if (interactive && s.hideFold && a === "fold") b.classList.add("off");
       const sk = s.stacks && s.stacks[p];
       if (sk && sk <= 15) b.classList.add("short");
       b.innerHTML = `<div class="chip">${p}${sk ? `<small>${sk}BB</small>` : ""}</div><div class="badge">${label}</div>`;
@@ -1529,6 +1604,17 @@ function renderTable(el, s, interactive, onTap) {
     }
     if (p === "BTN") b.insertAdjacentHTML("beforeend", `<span class="btn-d">D</span>`);
     el.appendChild(b);
+    const amt = PC.out[p];
+    if (amt > 0) {
+      const cx = 50 + 26 * Math.cos(ang), cy = 50 + 24 * Math.sin(ang);
+      const big = amt >= 10 ? 3 : amt >= 2 ? 2 : 1;
+      const c = document.createElement("div");
+      c.className = "betchips" + (actOf(s, p) === "allin" && p !== s.hero ? " allin" : "");
+      c.style.left = cx + "%"; c.style.top = cy + "%";
+      c.innerHTML = `<span class="stackc">${"<i></i>".repeat(big)}</span><b>${bbTxt(amt)}</b>`;
+      c.title = `${p} đã bỏ ${bbTxt(amt)}BB vào pot`;
+      el.appendChild(c);
+    }
   }
 }
 
@@ -1750,7 +1836,7 @@ function renderTour() {
 function renderPhase() {
   if (st.phaseMode === "auto") { const a = autoPhase(st.tour.total, st.tour.left, st.tour.itm, st.max); if (a) st.phase = a; }
   segBind("phase", () => st.phase, v => { st.phase = v; st.phaseMode = "manual"; renderPhase(); });
-  document.getElementById("phase-mode").textContent = st.phaseMode === "auto" ? "Tự động theo số người" : "Đang chọn tay · bấm để tự động";
+  document.getElementById("phase-mode").textContent = st.phaseMode === "auto" ? "App tự chọn theo số người" : "Bạn đang chọn tay · bấm để app tự chọn";
   saveState();
   document.getElementById("top-phase").textContent = PHASE_NAME[st.phase];
   document.getElementById("tips-title").textContent = `Mẹo giai đoạn ${PHASE_NAME[st.phase].toLowerCase()}`;
@@ -1759,9 +1845,93 @@ function renderPhase() {
 }
 
 let timer = null;
+let LAST = null, MY = { key: null, a: null };
+function lookKind() {
+  const L = TP(), hi = L.indexOf(st.hero);
+  const before = L.slice(0, hi), after = L.slice(hi + 1);
+  if (before.some(p => actOf(st, p) === "allin")) return "shove";
+  if (before.some(p => actOf(st, p) === "raise")) return "open";
+  if (after.some(p => ["raise", "allin"].includes(actOf(st, p)))) return "open3";
+  return "rfi";
+}
+function renderActs() {
+  const el = document.getElementById("acts-list"); if (!el) return;
+  if (el.contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  const L = TP(), hi = L.indexOf(st.hero);
+  const fmtN = x => String(x).replace(".", ",");
+  el.innerHTML = L.map((p, i) => {
+    if (p === st.hero) {
+      return `<div class="arow me"><div class="pn">${p}<small>BẠN</small></div><div class="ab" id="my-ab">${[["fold", "Bỏ bài"], ["call", "Call"], ["raise", "Raise"], ["allin", "All-in"]].map(([v, l]) => `<button data-my="${v}" class="a-${v}">${l}</button>`).join("")}</div><input class="stk" data-stk="${p}" type="number" inputmode="decimal" min="1" value="${st.stack}" aria-label="Stack của bạn"><div class="my-res" id="my-res">Bạn chọn hành động để app chấm theo phương án.</div></div>`;
+    }
+    const after = i > hi, a = actOf(st, p);
+    const raisedBefore = L.slice(0, i).some(q => q !== st.hero && ["raise", "allin"].includes(actOf(st, q)));
+    const opts = after ? [["none", "Chưa"], ["raise", "Raise lại"], ["allin", "All-in"]] : [["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]];
+    const sz = a === "raise" ? `<span class="szw"><span class="x">Raise lên</span><input class="sz" data-sz="${p}" type="number" inputmode="decimal" min="1" step="0.1" value="${st.sizes[p] || (raisedBefore || after ? 6 : (p === "SB" ? 3 : 2.2))}" aria-label="Raise lên bao nhiêu BB"><span class="x">BB</span></span>` : "";
+    const sk = st.stacks[p];
+    return `<div class="arow${after ? " after" : ""}${sk <= 15 ? " short" : ""}"><div class="pn">${p}<small>${after ? "sau bạn" : "trước bạn"}</small></div><div class="ab">${opts.map(([v, l]) => `<button data-p="${p}" data-a="${v}" class="a-${v}" aria-pressed="${a === v}">${l}</button>`).join("")}${sz}</div><input class="stk" data-stk="${p}" type="number" inputmode="decimal" min="1" value="${sk}" aria-label="Stack ${p} (BB)"></div>`;
+  }).join("");
+  el.querySelectorAll("button[data-a]").forEach(b => b.onclick = () => {
+    const p = b.dataset.p, a = b.dataset.a;
+    setAct(p, a);
+    if (a === "raise" && !st.sizes[p]) { const L2 = TP(), i2 = L2.indexOf(p); const rb = L2.slice(0, i2).some(q => q !== st.hero && ["raise", "allin"].includes(actOf(st, q))); st.sizes[p] = rb || i2 > L2.indexOf(st.hero) ? 6 : (p === "SB" ? 3 : 2.2); }
+    update();
+  });
+  el.querySelectorAll("input.sz").forEach(inp => inp.oninput = () => { const v = parseFloat(inp.value); if (v > 0) { st.sizes[inp.dataset.sz] = v; update(); } });
+  el.querySelectorAll("input.stk").forEach(inp => inp.oninput = () => {
+    const v = parseFloat(inp.value); if (!(v > 0)) return;
+    const p = inp.dataset.stk;
+    if (p === st.hero) { st.stack = Math.min(999, v); chipRow("stack", [8, 10, 12, 15, 18, 20, 25, 30, 40, 60], () => st.stack, x => st.stack = x); }
+    else { st.stacks[p] = Math.min(999, v); inp.closest(".arow").classList.toggle("short", v <= 15); }
+    saveState(); update();
+  });
+  el.querySelectorAll("button[data-my]").forEach(b => b.onclick = () => myAnswer(b.dataset.my));
+  renderMyAct();
+}
+const ACT_VN = { fold: "BỎ BÀI", call: "CALL", raise: "RAISE", allin: "ALL-IN", check: "CHECK" };
+function renderMyAct() {
+  const res = document.getElementById("my-res"); if (!res || !LAST) return;
+  const kind = lookKind();
+  document.querySelectorAll("#my-ab button").forEach(b => {
+    const v = b.dataset.my;
+    b.disabled = (kind === "rfi" && v === "call" && st.hero !== "SB") || (kind === "shove" && v === "raise");
+    b.classList.remove("picked", "right", "wrong");
+  });
+  if (!MY.a) { res.className = "my-res"; res.textContent = "Bạn chọn hành động của mình để app chấm theo phương án."; return; }
+  const g = grade(LAST.r, MY.a, kind === "shove");
+  const best = LAST.r.title;
+  document.querySelectorAll("#my-ab button").forEach(b => {
+    const v = b.dataset.my, ra = LAST.r.act === "close" ? null : LAST.r.act;
+    if (v === MY.a) b.classList.add("picked", g === "no" ? "wrong" : "x");
+    if (v === ra) b.classList.add("right");
+  });
+  res.className = "my-res " + g;
+  res.textContent = g === "ok" ? `Chuẩn: đúng phương án ${best}.` : g === "alt" ? `Chấp nhận được. Phương án tốt nhất: ${best}.` : `Chưa tối ưu: nên ${best}. Đã lưu vào sổ lỗi sai để luyện lại.`;
+}
+function myAnswer(a) {
+  if (!LAST) return;
+  const kind = lookKind();
+  const first = MY.a === null;
+  MY.a = a;
+  const g = grade(LAST.r, a, kind === "shove");
+  if (first) {
+    const ok = g !== "no" ? 1 : 0;
+    P.hist.push({ d: Date.now(), l: 0, k: kind === "open3" ? "open" : kind, p: st.hero, ph: st.phase, ok, src: "look" });
+    if (P.hist.length > 3000) P.hist.splice(0, P.hist.length - 3000);
+    if (ok) { P.streak++; P.best = Math.max(P.best, P.streak); } else P.streak = 0;
+    if (!ok) {
+      P.miss.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), d: Date.now(), l: 0, a, c: LAST.r.act, t: LAST.r.title,
+        sc: { kind, hero: st.hero, cards: heroCardsFor(LAST.hand), stacks: Object.assign({}, st.stacks, { [st.hero]: st.stack }), acts: Object.assign({}, st.acts), sizes: Object.assign({}, st.sizes), tour: Object.assign({}, st.tour), phase: st.phase, stack: st.stack, max: st.max }, fixed: false, tries: 1 });
+      if (P.miss.length > 300) P.miss.length = 300;
+    }
+    saveP();
+  }
+  renderMyAct();
+}
+
 function update() {
   st.stacks[st.hero] = st.stack;
   if (document.getElementById("tour-sum")) renderTour();
+  renderActs();
   renderTable(document.getElementById("table"), st, true, openSheet);
   renderStacks();
   const anyShove = TP().some(p => p !== st.hero && actOf(st, p) === "allin");
@@ -1771,6 +1941,9 @@ function update() {
   clearTimeout(timer);
   timer = setTimeout(() => {
     const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: heroCardsFor(hand), iters: 30000 });
+    LAST = { r, hand, key: JSON.stringify([st.hero, hand, st.stack, st.acts, st.stacks, st.sizes, st.max, st.phase, st.style]) };
+    if (MY.key !== LAST.key) { MY = { key: LAST.key, a: null }; }
+    renderMyAct();
     showVerdict(r, hand.replace("T", "10"), heroCardsFor(hand));
     document.getElementById("reason").innerHTML = r.reason.map(x => `<li>${x}</li>`).join("");
     renderChart(document.getElementById("chart"), document.getElementById("chart-title"), r.chart, hand, r.act);
@@ -1793,6 +1966,7 @@ function initLookup() {
   }
   renderPhase();
   document.getElementById("reset").onclick = () => { st.acts = {}; st.sizes = {}; update(); };
+  const hf = document.getElementById("hide-fold"); hf.checked = st.hideFold; hf.onchange = () => { st.hideFold = hf.checked; saveState(); update(); };
   update();
 }
 
@@ -1891,7 +2065,7 @@ function finishScenario(s) {
   s.handLabel = s.hand.replace("T", "10");
   s.max = s.max === 9 ? 9 : 8;
   s.big = posList(s.max).filter(p => p !== s.hero && s.stacks[p] >= s.stack).length <= 1;
-  s.res = decide({ hero: s.hero, hand: s.hand, stack: s.stack, acts: s.acts, stacks: s.stacks, max: s.max, style: "normal", phase: s.phase, heroCards: s.cards, iters: 30000 });
+  s.res = decide({ hero: s.hero, hand: s.hand, stack: s.stack, acts: s.acts, stacks: s.stacks, sizes: s.sizes, max: s.max, style: "normal", phase: s.phase, heroCards: s.cards, iters: 30000 });
   s.answered = false;
   return s;
 }
@@ -1970,7 +2144,7 @@ function newTrain() {
   renderTable(document.getElementById("t-table"), s, false);
   // nút hợp lệ theo loại tình huống
   const allowed = s.kind === "rfi" ? (s.stack <= 20 ? ["fold", "raise", "allin"] : ["fold", "raise"])
-    : s.kind === "shove" ? ["fold", "call"] : ["fold", "call", "raise", "allin"];
+    : s.kind === "shove" ? ["fold", "call"] : s.kind === "open3" ? ["fold", "call", "allin"] : ["fold", "call", "raise", "allin"];
   document.querySelectorAll("#answers button").forEach(b => { b.disabled = !allowed.includes(b.dataset.a); b.classList.remove("picked", "right"); });
   document.getElementById("t-result").hidden = true;
   showIdle("Bạn chọn phương án nào?");
@@ -2048,8 +2222,8 @@ function renderProgress() {
     ["Câu đã làm", all], ["Tỷ lệ đúng", all ? Math.round(ok / all * 100) + "%" : "–"],
     ["Chuỗi tốt nhất", P.best], ["Level đã mở", P.unlocked === 6 ? "Tất cả" : P.unlocked + "/5"],
   ].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("");
-  const lv = group("l", LEVELS.map(L => L.n));
-  document.getElementById("pg-level").innerHTML = bars(LEVELS.map((L, i) => [(L.n === 6 ? "★ " : L.n + ". ") + L.short + (L.n > P.unlocked ? " 🔒" : ""), lv[i][1], lv[i][2]]));
+  const lv = group("l", [0].concat(LEVELS.map(L => L.n)));
+  document.getElementById("pg-level").innerHTML = bars(LEVELS.map((L, i) => [(L.n === 6 ? "★ " : L.n + ". ") + L.short + (L.n > P.unlocked ? " 🔒" : ""), lv[i + 1][1], lv[i + 1][2]]).concat([["Ván nhập ở Tra cứu", lv[0][1], lv[0][2]]]));
   const KIND = { rfi: "Chưa ai vào pot", open: "Gặp lượt raise", shove: "Gặp all-in" };
   document.getElementById("pg-kind").innerHTML = bars(group("k", ["rfi", "open", "shove"], k => KIND[k]));
   document.getElementById("pg-pos").innerHTML = bars(group("p", POS9));
