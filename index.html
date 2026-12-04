@@ -226,6 +226,7 @@ h1 { font: 700 21px/1 var(--font-display); letter-spacing: .04em; text-transform
 .arow.me .pn { color: var(--gold); }
 .arow.me .ab button { color: var(--ink); }
 .arow.me .ab button.right { box-shadow: 0 0 0 2px var(--a-raise); }
+#sh-my-ab button.right { box-shadow: 0 0 0 3px var(--gold); } #sh-my-ab button.wrong { outline: 2px solid var(--bad); outline-offset: 1px; }
 .arow.me .ab button.picked.wrong { box-shadow: 0 0 0 2px var(--bad); }
 .my-res { grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
 .my-res.ok { color: var(--a-raise); } .my-res.no { color: var(--bad); } .my-res.alt { color: var(--a-close); }
@@ -1782,8 +1783,11 @@ function openSheet(p) {
   else acts = [["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]];
   const defSize = st.sizes[p] || (raisedBefore || after ? 6 : (p === "SB" ? 3 : 2.2));
   card.innerHTML = `
-    <div class="sh-head"><b>${hero ? "Bạn · " + p : p}</b><span>${hero ? "Vị trí và stack của bạn" : after ? "Ghế này hành động sau bạn: chỉ chọn khi họ raise lại hoặc all-in sau lượt raise của bạn" : "Ghế này hành động trước bạn"}</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
-    ${hero ? `<div class="lbl">Vị trí của bạn</div><div class="chips sh-pos">${TP().map(q => `<button data-p="${q}" aria-pressed="${q === st.hero}">${q}</button>`).join("")}</div>` : `
+    <div class="sh-head"><b>${hero ? "Bạn · " + p : p}</b><span>${hero ? "Hành động, vị trí và stack của bạn" : after ? "Ghế này hành động sau bạn: chỉ chọn khi họ raise lại hoặc all-in sau lượt raise của bạn" : "Ghế này hành động trước bạn"}</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
+    ${hero ? `<div class="lbl">Hành động</div>
+    <div class="sh-acts" id="sh-my-ab">${[["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]].map(([v, l]) => `<button data-my="${v}" class="a-${v}" aria-pressed="${MY.a === v}">${l}</button>`).join("")}</div>
+    <div class="my-res" id="sh-my-res"></div>
+    <div class="lbl">Vị trí của bạn</div><div class="chips sh-pos">${TP().map(q => `<button data-p="${q}" aria-pressed="${q === st.hero}">${q}</button>`).join("")}</div>` : `
     <div class="lbl">Hành động</div>
     <div class="sh-acts">${acts.map(([v, l]) => `<button data-a="${v}" class="a-${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div>
     <div class="sh-size" id="sh-size" ${cur === "raise" ? "" : "hidden"}><label for="sh-size-in">Raise lên (BB)</label><input id="sh-size-in" type="number" inputmode="decimal" min="1" step="0.1" value="${defSize}"><div class="chips">${(raisedBefore || after ? [5, 6, 7, 8, 10, 12] : [2, 2.2, 2.5, 3, 4, 5]).map(v => `<button data-s="${v}">${String(v).replace(".", ",")}</button>`).join("")}</div></div>`}
@@ -1812,6 +1816,8 @@ function openSheet(p) {
     chipRow("pos", TP(), () => st.hero, x => { st.hero = x; st.acts = {}; st.sizes = {}; });
     update();
   });
+  card.querySelectorAll("#sh-my-ab button").forEach(b => b.onclick = () => myAnswer(b.dataset.my));
+  if (hero) renderMyAct();
   document.getElementById("sh-x").onclick = closeSheet;
   document.getElementById("sh-ok").onclick = closeSheet;
   document.querySelector("#sheet .sheet-bg").onclick = closeSheet;
@@ -2043,23 +2049,24 @@ function renderActs() {
 }
 const ACT_VN = { fold: "BỎ BÀI", call: "CALL", raise: "RAISE", allin: "ALL-IN", check: "CHECK" };
 function renderMyAct() {
-  const res = document.getElementById("my-res"); if (!res || !LAST) return;
+  const ress = ["my-res", "sh-my-res"].map(id => document.getElementById(id)).filter(Boolean); if (!ress.length || !LAST) return;
   const kind = lookKind();
-  document.querySelectorAll("#my-ab button").forEach(b => {
+  document.querySelectorAll("#my-ab button, #sh-my-ab button").forEach(b => {
     const v = b.dataset.my;
     b.disabled = (kind === "rfi" && v === "call" && st.hero !== "SB") || (kind === "shove" && v === "raise");
     b.classList.remove("picked", "right", "wrong");
   });
-  if (!MY.a) { res.className = "my-res"; res.textContent = "Bạn chọn hành động của mình để app chấm theo phương án."; return; }
+  if (!MY.a) { ress.forEach(res => { res.className = "my-res"; res.textContent = "Bạn chọn hành động của mình để app chấm theo phương án."; }); return; }
   const g = grade(LAST.r, MY.a, kind === "shove");
   const best = LAST.r.title;
-  document.querySelectorAll("#my-ab button").forEach(b => {
+  document.querySelectorAll("#my-ab button, #sh-my-ab button").forEach(b => {
     const v = b.dataset.my, ra = LAST.r.act === "close" ? null : LAST.r.act;
     if (v === MY.a) b.classList.add("picked", g === "no" ? "wrong" : "x");
     if (v === ra) b.classList.add("right");
   });
-  res.className = "my-res " + g;
-  res.textContent = g === "ok" ? `Chuẩn: đúng phương án ${best}.` : g === "alt" ? `Chấp nhận được. Phương án tốt nhất: ${best}.` : `Chưa tối ưu: nên ${best}. Đã lưu vào sổ lỗi sai để luyện lại.`;
+  const msg = g === "ok" ? `Chuẩn: đúng phương án ${best}.` : g === "alt" ? `Chấp nhận được. Phương án tốt nhất: ${best}.` : `Chưa tối ưu: nên ${best}. Đã lưu vào sổ lỗi sai để luyện lại.`;
+  ress.forEach(res => { res.className = "my-res " + g; res.textContent = msg; });
+  document.querySelectorAll("#sh-my-ab button").forEach(b => b.setAttribute("aria-pressed", b.dataset.my === MY.a));
 }
 function myAnswer(a) {
   if (!LAST) return;
