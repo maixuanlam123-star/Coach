@@ -911,7 +911,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.1</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.2</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1185,11 +1185,26 @@ const R = {
   VS_3BET_CALL_MID: "55-99, ATs-AJs, KJs+, QJs, JTs",
 };
 
-const SHOVE_TARGET = {
-  // % bài all-in khi chưa ai vào pot (gần Nash có ante, bàn 8)
-  SHOVE15: { "UTG9": 8, "UTG": 9, "UTG+1": 10, "MP": 12, "HJ": 15, "CO": 19, "BTN": 26, "SB": 42 },
-  SHOVE10: { "UTG9": 12, "UTG": 14, "UTG+1": 15, "MP": 17, "HJ": 21, "CO": 27, "BTN": 38, "SB": 58 },
+const NASH_PUSH = {
+  // % bài all-in khi chưa ai vào pot — tự giải cân bằng Nash (chip EV, có ante BB 1BB, mọi stack bằng nhau,
+  // người phía sau call theo best-response; fictitious play 1500 vòng trên ma trận equity 169×169). 9 người: UTG9.
+  6: { "UTG9": 26.7, "UTG": 28.1, "UTG+1": 29.7, "MP": 31.8, "HJ": 35.4, "CO": 40.8, "BTN": 51.8, "SB": 83.3 },
+  8: { "UTG9": 16.8, "UTG": 18.3, "UTG+1": 21, "MP": 25.1, "HJ": 30.4, "CO": 36, "BTN": 46.7, "SB": 78.8 },
+  10: { "UTG9": 13.2, "UTG": 15.3, "UTG+1": 18.2, "MP": 21.5, "HJ": 26.7, "CO": 33, "BTN": 42.5, "SB": 74.9 },
+  12: { "UTG9": 11.3, "UTG": 12.9, "UTG+1": 15.8, "MP": 19.2, "HJ": 23.8, "CO": 31.3, "BTN": 39, "SB": 69.2 },
+  15: { "UTG9": 8.7, "UTG": 10.9, "UTG+1": 13.1, "MP": 16.4, "HJ": 20.5, "CO": 26.1, "BTN": 36.2, "SB": 64.7 },
+  20: { "UTG9": 6.9, "UTG": 8.1, "UTG+1": 9.5, "MP": 12.8, "HJ": 16.5, "CO": 21.7, "BTN": 31.7, "SB": 55 }
 };
+const NASH_STACKS = [6, 8, 10, 12, 15, 20];
+function shovePct(stack, pos) {
+  const S = Math.max(6, Math.min(20, stack)), t = NASH_PUSH, k = NASH_STACKS;
+  let a = k[0], b = k[k.length - 1];
+  for (let i = 0; i < k.length - 1; i++) if (S >= k[i] && S <= k[i + 1]) { a = k[i]; b = k[i + 1]; break; }
+  const va = t[a][pos] != null ? t[a][pos] : t[a].SB, vb = t[b][pos] != null ? t[b][pos] : t[b].SB;
+  return a === b ? va : va + (vb - va) * (S - a) / (b - a);
+}
+// tương thích tên cũ: SHOVE10 = 10BB, SHOVE15 = 15BB
+const SHOVE_TARGET = { SHOVE10: new Proxy({}, { get: (o, p) => shovePct(10, p) }), SHOVE15: new Proxy({}, { get: (o, p) => shovePct(15, p) }) };
 const _cache = {};
 // Range all-in đè lên lượt raise của "op", người đè ngồi ở "pos"
 function reshoveTxt(op, pos, stack, multi) {
@@ -1203,9 +1218,11 @@ function combosIn(set) { let n = 0; set.forEach(c => n += comboCount(c)); return
 // Bảng all-in theo vị trí, nới tới độ rộng mục tiêu (gần mức cân bằng, hơi chặt hơn một chút)
 const _shove = {};
 function shoveSet(table, pos) {
-  const key = table + pos;
+  // table: "SHOVE10"/"SHOVE15" (cũ) hoặc số stack BB
+  const stack = typeof table === "number" ? Math.round(Math.max(6, Math.min(20, table)) * 2) / 2 : table === "SHOVE10" ? 10 : 15;
+  const key = stack + pos;
   if (_shove[key]) return _shove[key];
-  const target = SHOVE_TARGET[table][pos] || SHOVE_TARGET[table].SB;
+  const target = shovePct(stack, pos);
   // lấy đúng target% bài mạnh nhất theo xếp hạng (giống bảng push/fold cân bằng có ante)
   const out = new Set(); let n = 0;
   for (const c of ORDER) { if (n >= target / 100 * 1326) break; out.add(c); n += comboCount(c); }
@@ -1215,7 +1232,7 @@ function shoveSet(table, pos) {
 const STYLE_F = { tight: 0.65, normal: 1, loose: 1.5 };
 // Giai đoạn giải: vf = độ rộng range đối thủ, margin = % cộng thêm khi call all-in
 const PHASES = {
-  early: { name: "đầu giải", vf: 1.3 },
+  early: { name: "đầu giải", vf: 1.1 },
   late: { name: "đóng đăng ký", vf: 1 },
   bubble: { name: "bong bóng", vf: 0.9 },
   itm: { name: "đã vào tiền", vf: 1 },
@@ -1263,8 +1280,7 @@ const fmt = x => (Math.round(x * 10) / 10).toString().replace(".", ",");
 function shoverRange(pos, stack, overRaiseBy, f) {
   let base;
   if (overRaiseBy) base = rset(reshoveTxt(overRaiseBy, pos, stack, false));
-  else if (stack <= 12) base = shoveSet("SHOVE10", pos);
-  else if (stack <= 20) base = shoveSet("SHOVE15", pos);
+  else if (stack <= 20) base = shoveSet(stack, pos);
   else base = rset(R.DEEP_SHOVE);
   return { set: adjust(base, f) };
 }
@@ -1432,7 +1448,7 @@ function decide(st) {
       return Object.assign(res, { act: "check", title: "CHECK", sub: ctxL, chart: { set: s, label: fromSB ? "BB raise khi SB limp" : "BB raise khi có người limp" } }, push(res, "Xem flop miễn phí. " + evs));
     }
     if (H <= 15) {
-      const s = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp));
+      const s = shoveSet(H, rk(st, hp));
       if (s.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: ctxL, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn, all-in đè người limp: thường thắng ngay pot đang có (người limp hiếm khi có bài mạnh)."));
       return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctxL, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn thì không limp theo. Bài này nên bỏ."));
     }
@@ -1448,10 +1464,10 @@ function decide(st) {
 
   // ---- 6. Chưa ai vào pot ----
   if (hp === "BB") return Object.assign(res, { act: "na", title: "THẮNG BLIND", sub: "Mọi người đều bỏ", chart: null }, push(res, "Mọi người bỏ hết thì bạn ở BB thắng blind luôn."));
-  if ((H <= 15 || hp === "SB") && hp !== "BB") { try { res.opts = optionsRFI(st, after, rset(R.OPEN[rk(st, hp)]), H <= 20 ? shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp)) : null); } catch (e) { } }
+  if ((H <= 15 || hp === "SB") && hp !== "BB") { try { res.opts = optionsRFI(st, after, rset(R.OPEN[rk(st, hp)]), H <= 20 ? shoveSet(H, rk(st, hp)) : null); } catch (e) { } }
   if (hp === "SB") {
     // Blind vs blind: SB chơi rất rộng (raise + limp), chỉ bỏ bài rác
-    const jam = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", "SB"), raiseS = rset(R.OPEN.SB), play = rset(R.SB_PLAY);
+    const jam = shoveSet(H, "SB"), raiseS = rset(R.OPEN.SB), play = rset(R.SB_PLAY);
     const lim = res.opts && res.opts.limp ? res.opts.limp : null;
     const evTxt = lim ? ` Limp ≈ ${lim.ev >= 0 ? "+" : ""}${fmt(Math.round(lim.ev * 10) / 10)}BB so với bỏ.` : "";
     if (H <= 15 && jam.has(hand)) return Object.assign(res, { act: "allin", accept: ["allin"], title: "ALL-IN", sub: `Cả bàn bỏ, bạn ở SB với ${fmt(H)}BB`, chart: { set: jam, label: `Bài all-in ở SB (${H <= 12 ? "~10" : "~15"}BB)` } },
@@ -1466,25 +1482,25 @@ function decide(st) {
       push(res, `${hand} quá yếu kể cả để limp 0,5BB: đánh trước BB cả ván sau flop, ít khi thắng.${evTxt}`));
   }
   if (H <= 15) {
-    const s = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp));
+    const s = shoveSet(H, rk(st, hp));
     if (s.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: `Chưa ai vào pot, bạn có ${fmt(H)}BB`, chart: { set: s, label: `Bài all-in ở ${hp} (${H <= 12 ? "~10" : "~15"}BB)` } }, push(res, "Stack ngắn thì không raise nhỏ. All-in để ăn blind và ante, bị call vẫn có cơ hội."));
     return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `Chưa ai vào pot, bạn có ${fmt(H)}BB`, chart: { set: s, label: `Bài all-in ở ${hp} (${H <= 12 ? "~10" : "~15"}BB)` } }, push(res, `${hand} chưa đủ để all-in ở ${hp}. Chờ bài tốt hơn hoặc vị trí muộn hơn.`));
   }
   const late = ["CO", "BTN", "SB"].includes(hp);
   if (late && H >= 16 && H <= 20) {
-    const jam = new Set([...rset(R.JAM_16_20)].filter(c => shoveSet("SHOVE15", rk(st, hp)).has(c)));
+    const jam = new Set([...rset(R.JAM_16_20)].filter(c => shoveSet(H, rk(st, hp)).has(c)));
     if (jam.has(hand)) return Object.assign(res, { act: "allin", accept: ["allin", "raise"], title: "ALL-IN", sub: `Chưa ai vào pot, bạn ở ${hp} với ${fmt(H)}BB`, chart: { set: jam, label: `Bài nên all-in thay vì raise nhỏ (${hp}, 16–20BB)` } },
       push(res, `${hand} khó chơi sau flop và rất ghét bị all-in đè sau khi đã raise. Với ${fmt(H)}BB ở vị trí muộn, all-in luôn có lời hơn raise nhỏ.`));
   }
   const widen = pressure(st) && isBig(st) && late;
   const s = widen ? adjust(rset(R.OPEN[rk(st, hp)]), 1.35) : rset(R.OPEN[rk(st, hp)]);
-  try { res.opts = optionsRFI(st, after, s, late && H <= 20 ? new Set([...rset(R.JAM_16_20)].filter(c => shoveSet("SHOVE15", rk(st, hp)).has(c))) : null); } catch (e) {}
+  try { res.opts = optionsRFI(st, after, s, late && H <= 20 ? new Set([...rset(R.JAM_16_20)].filter(c => shoveSet(H, rk(st, hp)).has(c))) : null); } catch (e) {}
   if (widen) res.reason.push(`Bạn là stack lớn ở ${PHASES[ph(st)].name}: mở raise rộng hơn bảng thường để ép các stack trung bình đang sợ bị loại.`);
   if (st.stacks && s.has(hand)) {
     const shortBehind = PL.slice(hi + 1).filter(p => stackOf(st, p) <= 15);
     if (shortBehind.length) res.reason.push(`Phía sau có ${shortBehind.join(", ")} chỉ còn ≤15BB, họ hay all-in đè. Nghĩ trước: bị đè thì bài này call hay bỏ.`);
   }
-  if (s.has(hand)) return Object.assign(res, { act: "raise", accept: (late && H >= 16 && H <= 20 && shoveSet("SHOVE15", rk(st, hp)).has(hand)) ? ["raise", "allin"] : ["raise"], title: `RAISE ${fmt(openSize(H, hp))}BB`, sub: `Chưa ai vào pot, bạn ở ${hp}`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
+  if (s.has(hand)) return Object.assign(res, { act: "raise", accept: (late && H >= 16 && H <= 20 && shoveSet(H, rk(st, hp)).has(hand)) ? ["raise", "allin"] : ["raise"], title: `RAISE ${fmt(openSize(H, hp))}BB`, sub: `Chưa ai vào pot, bạn ở ${hp}`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
     push(res, (hp === "SB" ? "Ở SB chỉ còn BB phía sau và bạn phải hành động trước sau flop, nên raise to hơn một chút. " : "") + (H <= 25 ? `Mở raise ${fmt(openSize(H, hp))}BB. Với ${fmt(H)}BB, nếu bị all-in đè thì chỉ call với bài khá mạnh (từ 88+, AQ+).` : `Mở raise ${fmt(openSize(H, hp))}BB để ăn blind và ante.`)));
   if (res.opts && res.opts.raise && res.opts.raise.ev >= 0.15 && !(H <= 20 && late))
     return Object.assign(res, { act: "close", closeRaise: true, title: "SÁT NÚT", sub: `Chưa ai vào pot, bạn ở ${hp}: bỏ hoặc raise ${fmt(openSize(H, hp))}BB`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
@@ -2256,7 +2272,7 @@ function renderKB() {
       <li>SPR ≥ 6: cần hai đôi, sám trở lên mới nên dồn hết stack; draw và đôi nhỏ có implied odds tốt.</li></ul>
       <p>Trong giải đấu stack thường nông nên SPR thấp: đó là lý do 3bet trước flop thường đi kèm sẵn sàng all-in.</p>`),
     K("11. Giải đấu: độ sâu stack, ICM, các giai đoạn", `
-      <ul><li><b>≤ 10–15BB</b>: push/fold (all-in hoặc bỏ). App dùng bảng push/fold theo vị trí.</li>
+      <ul><li><b>≤ 10–15BB</b>: push/fold (all-in hoặc bỏ). Bảng all-in của app là <b>lời giải cân bằng Nash tự tính</b> (có ante BB, chip EV): ví dụ 10BB — UTG ~15%, CO ~33%, BTN ~42%, SB ~75%; BB call all-in của SB ~57%. Ở bong bóng/bàn cuối app cộng thêm biên an toàn ICM.</li>
       <li><b>15–25BB</b>: mở raise nhỏ hoặc all-in ở cuối bàn; all-in đè (reshove) lên người mở raise là vũ khí chính.</li>
       <li><b>25–40BB</b>: mở raise 2–2,2BB, 3bet/bỏ nhiều hơn call.</li>
       <li><b>40BB+</b>: chơi gần như cash game, có thêm call và chơi sau flop.</li></ul>
@@ -4641,7 +4657,7 @@ function toggleUIMenu() {
   m = document.createElement("div"); m.id = "uimenu"; m.className = "uimenu";
   const draw = () => {
     m.innerHTML = `<div class="lbl">Cỡ hiển thị</div><div class="seg">${[80, 90, 100, 110].map(z => `<button data-z="${z}" aria-pressed="${UI.z === z}">${z}%</button>`).join("")}</div>
-      <div class="foot ver">Poker Coach v3.1 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.2 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
