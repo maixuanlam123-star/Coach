@@ -705,6 +705,13 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 .ochips b { display: inline; margin-right: 5px; font-size: 12px; }
 .v-more { margin-top: 3px; padding: 2px 0; font-size: 11px; }
 #table, #t-table { width: 100%; max-width: 100%; margin-left: auto; margin-right: auto; }
+
+.img-row { display: flex; flex-direction: column; gap: 4px; }
+.img-btn { width: 100%; padding: 10px; font-size: 13.5px; border-style: dashed; }
+.img-row .foot { text-align: center; }
+
+.gk-row { gap: 6px; } .gk-row input { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 7px 9px; font-size: 13px; }
+.gk-row .btn { flex: none; width: auto; padding: 7px 10px; }
 </style>
 </head>
 <body class="mode-look">
@@ -848,6 +855,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
       <div><b>Cách dùng:</b> ① chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> để chọn bài, số ghế, bàn 8/9, stack; chạm ghế đang giữ nút D (người chia bài) → "Đặt nút D ở ghế này", app tự tính vị trí; hết ván bấm "Ván tiếp" → ② chạm từng ghế khác để nhập hành động → ③ chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục ③ bên dưới.</div>
     </div>
 
+    <div class="img-row" id="img-row" hidden><button type="button" class="btn img-btn" id="img-btn">📷 Nhập tình huống từ ảnh chụp màn hình</button><input type="file" id="img-in" accept="image/*" hidden><div class="foot" id="img-msg"></div></div>
     <div class="quick-row">
       <button type="button" class="qbtn" id="q-acts"><span class="qt">② Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
       <button type="button" class="qbtn" id="q-style"><span class="qt">Kiểu chơi đối thủ</span><span class="qs" id="q-style-s"></span></button>
@@ -911,7 +919,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.2</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.4</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -4602,6 +4610,120 @@ function initPF() {
     if (e.target.closest(".felt") && !e.target.closest("button")) { st.hideSeat = !st.hideSeat; saveState(); update(); }
   });
 }
+
+// ---------- nhập tình huống: từ ảnh (Claude đọc) hoặc từ link #tinh-huong= ----------
+const CARD = x => { if (!x || typeof x !== "string") return null; x = x.trim().replace("10", "T"); const r = "23456789TJQKA".indexOf(x[0].toUpperCase()), su = "cdhs".indexOf((x[1] || "").toLowerCase().replace("♣", "c").replace("♦", "d").replace("♥", "h").replace("♠", "s")); return r < 0 || su < 0 ? null : r * 4 + su; };
+const SUITCH = { "♣": "c", "♦": "d", "♥": "h", "♠": "s" };
+function normCard(x) { if (typeof x !== "string") return null; let t = x.trim(); for (const k in SUITCH) t = t.replace(k, SUITCH[k]); return CARD(t); }
+function applySituation(o) {
+  if (!o || typeof o !== "object") throw new Error("không có dữ liệu");
+  const max = +o.max === 9 ? 9 : 8; st.max = max;
+  const PL = posList(max);
+  if (!PL.includes(o.hero)) throw new Error("không xác định được vị trí của bạn");
+  st.hero = o.hero;
+  if (+o.stack > 0) st.stack = Math.round(+o.stack * 10) / 10;
+  st.stacks = {}; PL.forEach(p => { const v = o.stacks && +o.stacks[p]; if (p !== st.hero) st.stacks[p] = v > 0 ? Math.round(v * 10) / 10 : 25; });
+  st.acts = {}; st.sizes = {};
+  const pre = o.preflop || {};
+  PL.forEach(p => { if (p === st.hero) return; const a = pre[p] && pre[p].a; if (["fold", "call", "raise", "allin"].includes(a)) { st.acts[p] = a; if (a === "raise" && +pre[p].amt > 0) st.sizes[p] = +pre[p].amt; } });
+  if (pre[st.hero] && +pre[st.hero].amt > 0 && pre[st.hero].a === "raise") st.sizes[st.hero] = +pre[st.hero].amt;
+  const hc = (o.heroCards || []).map(normCard).filter(c => c !== null);
+  if (typeof MY !== "undefined") MY.a = null;
+  if (hc.length === 2 && hc[0] !== hc[1]) { st.hc = hc; syncHeroHand(); }
+  // board + hành động sau flop
+  PF.board = (o.board || []).map(normCard).filter(c => c !== null && !hc.includes(c)).slice(0, 5);
+  HD.post = { 1: {}, 2: {}, 3: {} }; HD.rng = { 1: {}, 2: {}, 3: {} }; HD.show = { p: null, cards: [] };
+  ["flop", "turn", "river"].forEach((k, i) => { const m = o[k]; if (!m) return; for (const p in m) { if (!PL.includes(p) || !m[p]) continue; const a = m[p].a; if (["check", "bet", "call", "raise", "allin", "fold"].includes(a)) HD.post[i + 1][p] = Object.assign({ a }, +m[p].amt > 0 ? { amt: +m[p].amt } : {}); } });
+  HD.street = PF.board.length >= 5 ? 3 : PF.board.length === 4 ? 2 : PF.board.length >= 3 ? 1 : 0;
+  if (o.phase && PHASE_NAME[o.phase]) { st.phase = o.phase; st.phaseMode = "manual"; }
+  PF.key = JSON.stringify([st.hero, st.acts, st.sizes, st.stack, handStr(), MY && MY.a]); // không để update() xóa hành động sau flop vừa nạp
+  saveState();
+  renderStacks(true); renderPhase(); setTab("look"); update(); window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function situationLink() {
+  const PL = posList(st.max), pre = {};
+  PL.forEach(p => { const a = actOf(st, p); if (p !== st.hero && a && a !== "none") pre[p] = Object.assign({ a }, st.sizes[p] ? { amt: st.sizes[p] } : {}); });
+  const cc = c => "23456789TJQKA"[c >> 2] + "cdhs"[c & 3];
+  const o = { max: st.max, hero: st.hero, stack: st.stack, stacks: st.stacks, preflop: pre, heroCards: (pfHero() || []).map(cc), board: PF.board.map(cc), phase: st.phase };
+  ["flop", "turn", "river"].forEach((k, i) => { if (Object.keys(HD.post[i + 1]).length) o[k] = HD.post[i + 1]; });
+  return location.href.split("#")[0] + "#tinh-huong=" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+}
+function loadFromHash() {
+  const m = location.hash.match(/tinh-huong=([^&]+)/); if (!m) return;
+  try { applySituation(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); history.replaceState(null, "", location.href.split("#")[0]); }
+  catch (e) { alert("Link tình huống bị lỗi: " + e.message); }
+}
+const IMG_PROMPT = `Đây là ảnh chụp màn hình một ván poker giải đấu No-Limit Hold'em (thường là app X-Poker, GGPoker, PokerStars...), bàn 8 hoặc 9 người, có ante. Người chơi chính ("hero") là người có 2 lá bài ngửa ở giữa phía dưới.
+Hãy đọc ảnh và trả về DUY NHẤT một JSON theo mẫu:
+{"ok":true,"max":8,"hero":"BTN","heroCards":["As","Jh"],"stack":25,"stacks":{"UTG":30,"SB":18.5},"preflop":{"UTG":{"a":"fold"},"CO":{"a":"raise","amt":2.2},"SB":{"a":"call"}},"board":["Qd","Jd","7c"],"flop":{"SB":{"a":"check"},"BTN":{"a":"bet","amt":3}},"turn":{},"river":{},"phase":"late","note":"ghi chú ngắn nếu có chỗ không chắc"}
+Quy tắc:
+- Vị trí đặt tên theo nút dealer (D): BTN là ghế có D, rồi theo chiều kim đồng hồ SB, BB, sau đó UTG, UTG+1, (UTG+2 nếu 9 người), MP, HJ, CO. Bàn 8 người: UTG, UTG+1, MP, HJ, CO, BTN, SB, BB. Bàn 9 người: UTG, UTG+1, UTG+2, MP, HJ, CO, BTN, SB, BB. Ghế trống không tính; nếu ít hơn 8 người vẫn dùng max 8 và bỏ các vị trí sớm (UTG trước).
+- Mọi số chip đổi ra đơn vị big blind (BB): stack = stack hiện tại + phần đã bỏ vào pot ván này (stack đầu ván), chia cho big blind; amt = TỔNG số BB người đó đã đặt ở street đó (ví dụ raise lên 2,2BB thì amt 2.2). Nếu app đã hiện sẵn theo BB thì dùng luôn.
+- Lá bài: hạng 2-9,T,J,Q,K,A + chất c (♣ tép), d (♦ rô), h (♥ cơ), s (♠ bích).
+- preflop chỉ ghi những người đã hành động trước lượt hiện tại: fold, call, raise, allin. Người chưa tới lượt thì không ghi. Không ghi hành động của hero ở street đang chờ hero quyết định.
+- flop/turn/river: check, bet, call, raise, allin, fold với amt (BB) nếu có.
+- phase: early (đầu giải), late (đã đóng đăng ký), bubble (sát vào tiền), itm (đã vào tiền), final (bàn chung kết); không biết thì bỏ trống.
+- Nếu ảnh không phải bàn poker thì trả {"ok":false,"note":"lý do"}.`;
+// ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
+const GK = { get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} } };
+let CLAUDE_SAMPLE = null;
+const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("không đọc được file ảnh")); r.readAsDataURL(f); });
+async function geminiModels(key) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key));
+  if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? "API key Gemini không đúng hoặc chưa bật" : "không lấy được danh sách model (" + r.status + ")");
+  const j = await r.json();
+  const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
+  return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace("models/", ""))
+    .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/lite|image|tts|audio|live|embed|thinking-exp/.test(n))
+    .sort((a, b) => (ver(b) - ver(a)) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
+}
+async function geminiJSON(prompt, file) {
+  const key = GK.key; if (!key) throw new Error("chưa có Gemini API key");
+  const data = await fileB64(file);
+  let list; try { const c = localStorage.getItem("coach-gemini-model"); list = c ? [c] : null; } catch (e) {}
+  if (!list) list = (await geminiModels(key)).slice(0, 3);
+  if (!list.length) throw new Error("tài khoản Gemini không có model đọc ảnh");
+  let lastErr;
+  for (const model of list) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
+    });
+    if (!r.ok) { lastErr = new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : "Gemini báo lỗi " + r.status); if (r.status === 429) throw lastErr; try { localStorage.removeItem("coach-gemini-model"); } catch (e) {} continue; }
+    const j = await r.json();
+    const t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || "").join("");
+    const m = t.match(/\{[\s\S]*\}/); if (!m) { lastErr = new Error("Gemini không trả kết quả đọc được"); continue; }
+    try { localStorage.setItem("coach-gemini-model", model); } catch (e) {}
+    return JSON.parse(m[0]);
+  }
+  throw lastErr || new Error("không đọc được ảnh");
+}
+(function imgImport() {
+  const row = document.getElementById("img-row"), btn = document.getElementById("img-btn"), inp = document.getElementById("img-in"), msg = document.getElementById("img-msg");
+  row.hidden = false;
+  btn.onclick = () => {
+    if (!CLAUDE_SAMPLE && !GK.key) { msg.innerHTML = 'Cần Gemini API key (miễn phí): lấy tại <b>aistudio.google.com/apikey</b>, rồi dán vào menu <b>Aa</b> → "Gemini API key".'; toggleUIMenu(); return; }
+    inp.click();
+  };
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+    btn.disabled = true; msg.textContent = (CLAUDE_SAMPLE ? "Claude" : "Gemini") + " đang đọc ảnh… (khoảng 5–60 giây)";
+    try {
+      const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(IMG_PROMPT, { images: [f] }) : await geminiJSON(IMG_PROMPT, f);
+      if (!o || o.ok === false) { msg.textContent = "Không đọc được tình huống: " + String((o && o.note) || "ảnh không rõ"); return; }
+      applySituation(o);
+      msg.textContent = "Đã dựng lại tình huống. Kiểm tra lại từng ghế (chạm ghế để sửa)." + (o.note ? " Ghi chú: " + String(o.note) : "");
+    } catch (e) {
+      if (e && e.code && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "images_unavailable"].includes(e.code)) { CLAUDE_SAMPLE = null; msg.textContent = "Claude không đọc ảnh được ở đây. Dán Gemini API key trong menu Aa để dùng Gemini."; return; }
+      msg.textContent = e && e.code === "rate_limited" ? "Đang bị giới hạn lượt dùng Claude, thử lại sau." : "Không đọc được ảnh: " + ((e && e.message) || (e && e.code) || "lỗi") + ".";
+    } finally { btn.disabled = false; }
+  };
+  (async () => {
+    if (!window.claude || !claude.use) return;
+    const sample = await claude.use("sample"); if (!sample) return;
+    const lim = await sample.limits().catch(() => null); if (lim && lim.images) { CLAUDE_SAMPLE = sample; inp.accept = lim.images.mediaTypes.join(","); }
+  })();
+})();
 // ---------- hiển thị gọn: thu/mở khung, cỡ chữ ----------
 const UI = (() => { try { return JSON.parse(localStorage.getItem("coach-ui") || "null") || {}; } catch (e) { return {}; } })();
 const PHONE = matchMedia("(max-width: 699px)").matches;
@@ -4657,13 +4779,20 @@ function toggleUIMenu() {
   m = document.createElement("div"); m.id = "uimenu"; m.className = "uimenu";
   const draw = () => {
     m.innerHTML = `<div class="lbl">Cỡ hiển thị</div><div class="seg">${[80, 90, 100, 110].map(z => `<button data-z="${z}" aria-pressed="${UI.z === z}">${z}%</button>`).join("")}</div>
-      <div class="foot ver">Poker Coach v3.2 · © Mai Xuân Lâm</div>
+      <div class="lbl" style="margin-top:6px">Gemini API key (đọc ảnh)</div>
+      <div class="row gk-row"><input id="gk-in" type="password" placeholder="${GK.key ? "Đã lưu key · dán key mới để thay" : "Dán key lấy ở aistudio.google.com/apikey"}" autocomplete="off"><button class="btn" data-k="gk-save">Lưu</button>${GK.key ? '<button class="btn" data-k="gk-del">Xoá</button>' : ""}</div>
+      <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
+      <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
+      <div class="foot ver">Poker Coach v3.4 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
   draw();
   m.addEventListener("click", e => {
     e.stopPropagation();
+    if (e.target.dataset && e.target.dataset.k === "gk-save") { const v = (m.querySelector("#gk-in").value || "").trim(); if (!v) return; GK.key = v; m.querySelector("#gk-msg").textContent = "Đang kiểm tra key…"; geminiModels(v).then(l => { m.querySelector("#gk-msg").textContent = l.length ? "✓ Key dùng được (model " + l[0] + "). Bấm 📷 ở Tra cứu để đọc ảnh." : "Key hợp lệ nhưng không có model đọc ảnh."; }, er => { m.querySelector("#gk-msg").textContent = "✗ " + er.message; }); return; }
+    if (e.target.dataset && e.target.dataset.k === "gk-del") { GK.key = ""; draw(); return; }
+    if (e.target.dataset && e.target.dataset.k === "link") { const u = situationLink(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { e.target.textContent = "✓ Đã chép link"; }, () => { prompt("Chép link này:", u); }); return; }
     if (e.target.dataset && e.target.dataset.k === "table") { if (e.target.checked) delete UI.noTable; else UI.noTable = 1; document.body.classList.toggle("no-table", !!UI.noTable); saveUI(); return; }
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.z) { UI.z = +t.dataset.z; applyZoom(); }
@@ -4686,6 +4815,9 @@ else if (location.hash === "#gia-lap") setTab("sim");
 else if (location.hash === "#kien-thuc") setTab("learn");
 else if (location.hash === "#tien-do") setTab("prog");
 
+
+setTimeout(loadFromHash, 0);
+addEventListener("hashchange", loadFromHash);
 </script>
 </body>
 </html>
