@@ -4659,7 +4659,9 @@ Hãy đọc ảnh và trả về DUY NHẤT một JSON theo mẫu:
 Quy tắc:
 - Vị trí đặt tên theo nút dealer (D): BTN là ghế có D, rồi theo chiều kim đồng hồ SB, BB, sau đó UTG, UTG+1, (UTG+2 nếu 9 người), MP, HJ, CO. Bàn 8 người: UTG, UTG+1, MP, HJ, CO, BTN, SB, BB. Bàn 9 người: UTG, UTG+1, UTG+2, MP, HJ, CO, BTN, SB, BB. Ghế trống không tính; nếu ít hơn 8 người vẫn dùng max 8 và bỏ các vị trí sớm (UTG trước).
 - Mọi số chip đổi ra đơn vị big blind (BB): stack = stack hiện tại + phần đã bỏ vào pot ván này (stack đầu ván), chia cho big blind; amt = TỔNG số BB người đó đã đặt ở street đó (ví dụ raise lên 2,2BB thì amt 2.2). Nếu app đã hiện sẵn theo BB thì dùng luôn.
-- Lá bài: hạng 2-9,T,J,Q,K,A + chất c (♣ tép), d (♦ rô), h (♥ cơ), s (♠ bích).
+- Lá bài: hạng 2-9,T,J,Q,K,A + chất c (♣ tép), d (♦ rô), h (♥ cơ), s (♠ bích). Nhiều app (như X-Poker) dùng bộ bài 4 màu: XANH LÁ = c (tép), XANH DƯƠNG = d (rô), ĐỎ = h (cơ), ĐEN = s (bích); nhìn cả màu lẫn hình chất.
+- X-Poker: số dưới tên là stack theo BB; số cạnh chip trên bàn là tiền đã đặt ở street hiện tại; dòng "Blinds: 400/800(100)" cho biết blind/ante; người "Sitting Out" vẫn tính là ngồi bàn (ghế có người) nhưng coi như bỏ bài. Ít hơn 8 người: dùng max 8 và chỉ dùng các vị trí cuối (6 người = MP, HJ, CO, BTN, SB, BB; 7 người thêm UTG+1).
+- Nếu chưa tới lượt hero (các nút hiện kiểu "F/C", "Theo …" chờ sẵn) thì chỉ ghi những người ĐÃ đặt tiền/đã bỏ bài.
 - preflop chỉ ghi những người đã hành động trước lượt hiện tại: fold, call, raise, allin. Người chưa tới lượt thì không ghi. Không ghi hành động của hero ở street đang chờ hero quyết định.
 - flop/turn/river: check, bet, call, raise, allin, fold với amt (BB) nếu có.
 - phase: early (đầu giải), late (đã đóng đăng ký), bubble (sát vào tiền), itm (đã vào tiền), final (bàn chung kết); không biết thì bỏ trống.
@@ -4667,6 +4669,17 @@ Quy tắc:
 // ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
 const GK = { get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} } };
 let CLAUDE_SAMPLE = null;
+// thu nhỏ ảnh trước khi gửi (cạnh dài ≤ 1100px, JPEG) → gửi nhanh, đọc nhanh hơn
+async function shrinkImage(f) {
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 1100 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+    return b && b.size < f.size ? new File([b], "anh.jpg", { type: "image/jpeg" }) : f;
+  } catch (e) { return f; }
+}
 const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("không đọc được file ảnh")); r.readAsDataURL(f); });
 async function geminiModels(key) {
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key));
@@ -4685,10 +4698,12 @@ async function geminiJSON(prompt, file) {
   if (!list.length) throw new Error("tài khoản Gemini không có model đọc ảnh");
   let lastErr;
   for (const model of list) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.1 } })
-    });
+    const ver = parseFloat((model.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+    const think = ver >= 3 ? { thinkingLevel: "low" } : ver >= 2.5 ? { thinkingBudget: 0 } : null; // tắt/giảm "suy nghĩ" cho nhanh
+    const body = t => JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: Object.assign({ responseMimeType: "application/json", temperature: 0.1 }, t ? { thinkingConfig: t } : {}) });
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+    let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(think) });
+    if (r.status === 400 && think) r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(null) });
     if (!r.ok) { lastErr = new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : "Gemini báo lỗi " + r.status); if (r.status === 429) throw lastErr; try { localStorage.removeItem("coach-gemini-model"); } catch (e) {} continue; }
     const j = await r.json();
     const t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || "").join("");
@@ -4706,17 +4721,21 @@ async function geminiJSON(prompt, file) {
     inp.click();
   };
   inp.onchange = async () => {
-    const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
-    btn.disabled = true; msg.textContent = (CLAUDE_SAMPLE ? "Claude" : "Gemini") + " đang đọc ảnh… (khoảng 5–60 giây)";
+    const f0 = inp.files && inp.files[0]; inp.value = ""; if (!f0) return;
+    btn.disabled = true; const t0 = Date.now(), who = CLAUDE_SAMPLE ? "Claude" : "Gemini";
+    const tick = setInterval(() => { msg.textContent = `${who} đang đọc ảnh… ${Math.round((Date.now() - t0) / 1000)} giây`; }, 500);
     try {
-      const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(IMG_PROMPT, { images: [f] }) : await geminiJSON(IMG_PROMPT, f);
+      const f = await shrinkImage(f0);
+      const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(IMG_PROMPT, { images: [f], modelTier: "quick" }) : await geminiJSON(IMG_PROMPT, f);
+      clearInterval(tick);
       if (!o || o.ok === false) { msg.textContent = "Không đọc được tình huống: " + String((o && o.note) || "ảnh không rõ"); return; }
       applySituation(o);
-      msg.textContent = "Đã dựng lại tình huống. Kiểm tra lại từng ghế (chạm ghế để sửa)." + (o.note ? " Ghi chú: " + String(o.note) : "");
+      msg.textContent = `Đã dựng lại tình huống sau ${Math.round((Date.now() - t0) / 1000)} giây. Kiểm tra lại từng ghế (chạm ghế để sửa).` + (o.note ? " Ghi chú: " + String(o.note) : "");
     } catch (e) {
+      clearInterval(tick);
       if (e && e.code && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "images_unavailable"].includes(e.code)) { CLAUDE_SAMPLE = null; msg.textContent = "Claude không đọc ảnh được ở đây. Dán Gemini API key trong menu Aa để dùng Gemini."; return; }
       msg.textContent = e && e.code === "rate_limited" ? "Đang bị giới hạn lượt dùng Claude, thử lại sau." : "Không đọc được ảnh: " + ((e && e.message) || (e && e.code) || "lỗi") + ".";
-    } finally { btn.disabled = false; }
+    } finally { clearInterval(tick); btn.disabled = false; }
   };
   (async () => {
     if (!window.claude || !claude.use) return;
