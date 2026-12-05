@@ -716,6 +716,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 .hd-adv > summary { color: var(--gold); }
 
 .save-row { display: flex; gap: 6px; } .save-row .btn { flex: none; width: auto; padding: 9px 12px; font-size: 13px; }
+.auto-save { flex: none; align-self: center; font-size: 12px; color: var(--muted); padding: 0 4px; white-space: nowrap; } .auto-save.on { color: var(--green, #3ddc97); }
 .save-row input { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
 .hands-act { gap: 6px; flex-wrap: wrap; } .hands-act .btn { width: auto; flex: 1; padding: 8px 10px; font-size: 12.5px; }
 .hands-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 360px; overflow-y: auto; }
@@ -830,9 +831,9 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
   <div class="view prog" id="prog-r">
     <div class="panel" id="hands-panel">
-      <div class="lbl">Sổ ván đã lưu</div>
-      <div class="foot">Lưu ván ở tab Tra cứu (nút 💾). Xuất file rồi gửi file đó cho Claude trong chat để kiểm tra lời khuyên từng ván và sửa lỗi app.</div>
-      <div class="row hands-act"><button class="btn primary" id="hands-export">Xuất file gửi Claude</button><button class="btn" id="hands-copy">Chép dạng chữ</button><button class="btn danger" id="hands-clear">Xoá hết</button></div>
+      <div class="lbl">Dữ liệu app (tự lưu)</div>
+      <div class="foot">App tự lưu mọi ván ở Tra cứu, kết quả Luyện tập, Giả lập và kết quả đọc ảnh. Khi cần, bấm Xuất file rồi gửi file cho Claude để tìm lỗi và sửa app. File không chứa khoá Gemini.</div>
+      <div class="row hands-act"><button class="btn primary" id="hands-export">Xuất toàn bộ dữ liệu</button><button class="btn" id="hands-copy">Chép dạng chữ</button><button class="btn danger" id="hands-clear">Xoá hết</button></div>
       <div class="foot" id="hands-msg"></div>
       <div class="hands-list" id="hands-list"></div>
     </div>
@@ -872,7 +873,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
       <div><b>Cách dùng:</b> chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> để chọn bài, số ghế, bàn 8/9, stack; chạm ghế đang giữ nút D (người chia bài) → "Đặt nút D ở ghế này", app tự tính vị trí; hết ván bấm "Ván tiếp" → chạm từng ghế khác để nhập hành động → chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục bên dưới.</div>
     </div>
 
-    <div class="save-row"><button type="button" class="btn" id="hand-save">💾 Lưu ván này vào Sổ ván</button><input id="hand-note" placeholder="Ghi chú (tuỳ chọn): vd 'app khuyên sai?'" maxlength="200"></div>
+    <div class="save-row"><span class="auto-save" id="hand-save">✓ Tự lưu</span><input id="hand-note" placeholder="Ghi chú cho ván này (tự lưu): vd 'app khuyên sai?'" maxlength="200"></div>
     <div class="img-row" id="img-row" hidden><button type="button" class="btn img-btn" id="img-btn">📷 Nhập tình huống từ ảnh chụp màn hình</button><input type="file" id="img-in" accept="image/*" hidden><div class="foot" id="img-msg"></div></div>
     <div class="quick-row">
       <button type="button" class="qbtn" id="q-acts"><span class="qt">Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
@@ -937,7 +938,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.6</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.8</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -2816,7 +2817,7 @@ function rotatePos(d) {
   saveState();
 }
 function setButtonAt(p) { const PL = posList(st.max); rotatePos(PL.indexOf("BTN") - PL.indexOf(p)); }
-function nextHand() { rotatePos(-1); st.r1 = st.r2 = null; st.hc = []; if (typeof MY !== "undefined") MY.a = null; }
+function nextHand() { CUR_HID = null; rotatePos(-1); st.r1 = st.r2 = null; st.hc = []; if (typeof MY !== "undefined") MY.a = null; }
 function handStr() {
   if (!st.r1 || !st.r2) return null;
   const a = RANKS.indexOf(st.r1), b = RANKS.indexOf(st.r2);
@@ -3493,6 +3494,7 @@ function myAnswer(a) {
 
 document.addEventListener("click", e => { if (e.target.closest("#next-hand")) { nextHand(); renderStacks(true); update(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
 function update() {
+  if (typeof scheduleAutoSave === "function") scheduleAutoSave();
   requestAnimationFrame(() => { if (typeof fitTable === "function") fitTable(); });
   { const nh = document.getElementById("next-hand"); if (nh) { const PL = posList(st.max), nb = seatOf("BTN") % PL.length + 1; nh.title = `Ván mới: nút D sang ghế ${nb}, bạn thành ${PL[(PL.indexOf(st.hero) - 1 + PL.length) % PL.length]}`; } }
   renderQuick();
@@ -4709,6 +4711,44 @@ Quy tắc:
 - Bài: 2-9,T,J,Q,K,A + c/d/h/s. Bộ bài 4 màu: xanh lá=c, xanh dương=d, đỏ=h, đen=s.
 - preflop/flop/turn/river: chỉ ghi người ĐÃ hành động (fold, call, raise, allin, check, bet). Không ghi hero ở lượt đang chờ.
 - Không phải bàn poker: {"ok":false}.`;
+// ---------- app "học" từ ảnh: so kết quả đọc với bản bạn đã sửa, nhắc Gemini/Claude tránh lỗi cũ ----------
+const IMGL = { get() { try { return JSON.parse(localStorage.getItem("coach-img-learn") || "null") || { n: 0, ok: 0, err: {}, ex: [], ms: [] }; } catch (e) { return { n: 0, ok: 0, err: {}, ex: [], ms: [] }; } }, set(v) { try { localStorage.setItem("coach-img-learn", JSON.stringify(v)); } catch (e) {} } };
+let LAST_READ = null; // {raw, t}
+const IMG_ERR_TXT = {
+  hero: "xác định sai vị trí của hero: đếm lại từ ghế có nút D (BTN) theo chiều kim đồng hồ: SB, BB, rồi người nói đầu",
+  cards: "đọc sai hạng bài của hero: nhìn kỹ chữ số/chữ cái ở góc lá bài (10 viết là T)",
+  suit: "đọc sai chất bài: bộ bài 4 màu — xanh lá = c, xanh dương = d, đỏ = h, đen = s",
+  stack: "đọc sai stack: dùng đúng số BB in dưới mỗi ghế, cộng thêm chip người đó đã đặt",
+  acts: "ghi sai hành động: chỉ ghi người ĐÃ đặt chip hoặc có nhãn Fold; người chưa tới lượt thì bỏ qua",
+  board: "đọc sai lá trên bàn",
+  max: "nhầm số người ở bàn: đếm ghế có người (kể cả Sitting Out)"
+};
+var CUR_HID = null;
+function imgDiff(raw, sit) {
+  const e = [], rank = c => String(c || "").slice(0, 1).toUpperCase();
+  if (raw.hero !== sit.hero) e.push("hero");
+  const rc = (raw.heroCards || []).slice().sort(), sc = (sit.heroCards || []).slice().sort();
+  if (rc.map(rank).sort().join() !== sc.map(rank).sort().join()) e.push("cards"); else if (rc.join() !== sc.join()) e.push("suit");
+  const st0 = Object.assign({}, raw.stacks || {}, { [raw.hero]: raw.stack }), st1 = Object.assign({}, sit.stacks || {}, { [sit.hero]: sit.stack });
+  if (raw.hero === sit.hero && Object.keys(st1).some(p => st0[p] != null && Math.abs(st0[p] - st1[p]) > Math.max(1, st1[p] * 0.1))) e.push("stack");
+  const pa = (o, p) => (o.preflop && o.preflop[p] && o.preflop[p].a) || "";
+  if (raw.hero === sit.hero && Object.keys(Object.assign({}, raw.preflop, sit.preflop)).some(p => p !== sit.hero && pa(raw, p) !== pa(sit, p))) e.push("acts");
+  if ((raw.board || []).join() !== (sit.board || []).join()) e.push("board");
+  if (raw.max !== sit.max) e.push("max");
+  return e;
+}
+// thống kê học = so mọi ván đọc từ ảnh với bản bạn đã sửa (tự lưu), không cần bấm gì
+function imgLearnAgg() {
+  const H = (typeof HANDS !== "undefined" && HANDS ? HANDS.get() : []).filter(h => h.imgRead), err = {}; let ok = 0;
+  H.forEach(h => { const e = imgDiff(h.imgRead, h.sit); if (!e.length) ok++; e.forEach(k => err[k] = (err[k] || 0) + 1); });
+  return { n: H.length, ok, err };
+}
+function imgLearnHint() {
+  const L = imgLearnAgg(); const ks = Object.keys(L.err).filter(k => L.err[k] > 0).sort((a, b) => L.err[b] - L.err[a]).slice(0, 4);
+  if (!ks.length) return "";
+  return "\nLƯU Ý — các lần đọc trước thường sai ở đây, kiểm tra kỹ: " + ks.map(k => IMG_ERR_TXT[k]).join("; ") + ".";
+}
+function imgLearnStat() { const L = imgLearnAgg(), M = IMGL.get().ms || []; return L.n ? `App đã học ${L.n} ảnh (đọc đúng hết ${Math.round(L.ok / L.n * 100)}%)` + (M.length ? `, đọc trung bình ${Math.round(M.reduce((a, b) => a + b, 0) / M.length / 1000)} giây` : "") : ""; }
 // ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
 const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); localStorage.removeItem("coach-gemini-list"); } catch (e) {} } };
 let CLAUDE_SAMPLE = null;
@@ -4791,7 +4831,7 @@ async function geminiJSON(prompt, file) {
 }
 (function imgImport() {
   const row = document.getElementById("img-row"), btn = document.getElementById("img-btn"), inp = document.getElementById("img-in"), msg = document.getElementById("img-msg");
-  row.hidden = false;
+  row.hidden = false; if (imgLearnStat()) msg.textContent = imgLearnStat() + ".";
   btn.onclick = () => {
     if (!CLAUDE_SAMPLE && !GK.key) { msg.innerHTML = 'Cần Gemini API key (miễn phí): lấy tại <b>aistudio.google.com/apikey</b>, rồi dán vào menu <b>Aa</b> → "Gemini API key".'; toggleUIMenu(); return; }
     inp.click();
@@ -4806,11 +4846,14 @@ async function geminiJSON(prompt, file) {
     try {
       const f = await shrinkImage(f0);
       if (CLAUDE_SAMPLE) IMG_STEP("đang đọc ảnh");
-      const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(IMG_PROMPT, { images: [f], modelTier: "quick" }) : await geminiJSON(IMG_PROMPT, f);
+      const PR = IMG_PROMPT + imgLearnHint();
+      const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(PR, { images: [f], modelTier: "quick" }) : await geminiJSON(PR, f);
       clearInterval(tick);
       if (!o || o.ok === false) { msg.textContent = "Không đọc được tình huống: " + String((o && o.note) || "ảnh không rõ"); return; }
       applySituation(o);
-      msg.textContent = `Đã dựng lại tình huống sau ${Math.round((Date.now() - t0) / 1000)} giây. Kiểm tra lại từng ghế (chạm ghế để sửa).` + (o.note ? " Ghi chú: " + String(o.note) : "");
+      CUR_HID = null; LAST_READ = { raw: situationObj(), t: Date.now() };
+      { const L = IMGL.get(); L.ms.push(Date.now() - t0); L.ms = L.ms.slice(-10); IMGL.set(L); }
+      msg.textContent = `Đã dựng lại tình huống sau ${Math.round((Date.now() - t0) / 1000)} giây. Sửa ghế nào sai, app tự lưu và học từ chỗ bạn sửa.` + (o.note ? " Ghi chú: " + String(o.note) : "") + (imgLearnStat() ? " · " + imgLearnStat() : "");
     } catch (e) {
       clearInterval(tick);
       if (e && e.code && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "images_unavailable"].includes(e.code)) { CLAUDE_SAMPLE = null; msg.textContent = "Claude không đọc ảnh được ở đây. Dán Gemini API key trong menu Aa để dùng Gemini."; return; }
@@ -4824,42 +4867,66 @@ async function geminiJSON(prompt, file) {
   })();
 })();
 
+
 // ---------- Sổ ván: lưu tình huống + lời khuyên của app để xuất cho Claude kiểm tra ----------
-const HANDS = { get() { try { return JSON.parse(localStorage.getItem("coach-hands") || "[]"); } catch (e) { return []; } }, set(v) { try { localStorage.setItem("coach-hands", JSON.stringify(v.slice(-300))); } catch (e) {} } };
+var HANDS = { get() { try { return JSON.parse(localStorage.getItem("coach-hands") || "[]"); } catch (e) { return []; } }, set(v) { try { localStorage.setItem("coach-hands", JSON.stringify(v.slice(-1000))); } catch (e) {} } };
 function situationObj() { const u = situationLink(); return JSON.parse(decodeURIComponent(escape(atob(u.split("#tinh-huong=")[1])))); }
-function saveHand() {
-  const r = LAST && LAST.r; if (!handStr()) { alert("Chưa chọn bài của bạn."); return; }
-  const sit = situationObj();
-  const streets = [];
+function handRecord() {
+  if (!handStr()) return null;
+  const r = LAST && LAST.r, sit = situationObj(), streets = [];
   for (let s = 1; s <= 3; s++) { if (!hdReady || !hdReady(s)) break; try { const x = hdDecide(s); if (x && !x.none) streets.push({ s, title: x.title, eq: Math.round(x.eq * 100), act: x.act }); } catch (e) {} }
-  const note = (document.getElementById("hand-note").value || "").trim();
-  const h = { t: new Date().toISOString(), v: (document.querySelector(".copyright b") || {}).textContent || "", sit, hand: handStr(), app: r ? { title: r.title, act: r.act, sub: r.sub } : null, my: (typeof MY !== "undefined" && MY.a) || null, post: streets, note };
-  const L = HANDS.get(); L.push(h); HANDS.set(L);
-  document.getElementById("hand-note").value = "";
-  const b = document.getElementById("hand-save"); b.textContent = `✓ Đã lưu (${L.length} ván)`; setTimeout(() => b.textContent = "💾 Lưu ván này vào Sổ ván", 2000);
+  return { v: (document.querySelector(".copyright b") || {}).textContent || "", sit, hand: handStr(), app: r ? { title: r.title, act: r.act, sub: r.sub } : null, my: (typeof MY !== "undefined" && MY.a) || null, post: streets, note: (document.getElementById("hand-note").value || "").trim() };
+}
+// tự lưu: cùng một ván (cùng bài của bạn, chưa bấm Ván tiếp/đọc ảnh mới) thì cập nhật, đổi bài thì thành ván mới
+function autoSaveHand() {
+  AUTO_T = 0;
+  let h; try { h = handRecord(); } catch (e) { return; } if (!h) return;
+  const L = HANDS.get(); let k = CUR_HID ? L.findIndex(x => x.id === CUR_HID) : -1;
+  if (k >= 0 && L[k].hand !== h.hand) { k = -1; if (h.note === L[L.length - 1].note) { h.note = ""; document.getElementById("hand-note").value = ""; } }
+  if (k < 0) {
+    CUR_HID = Date.now().toString(36); h.id = CUR_HID; h.t = new Date().toISOString();
+    if (LAST_READ && Date.now() - LAST_READ.t < 3 * 3600e3) { h.imgRead = LAST_READ.raw; LAST_READ = null; }
+    L.push(h);
+  } else {
+    const o = L[k], cmp = x => JSON.stringify([x.sit, x.app, x.my, x.post, x.note]);
+    if (cmp(o) === cmp(h)) return;
+    L[k] = Object.assign(o, h, { upd: new Date().toISOString() });
+  }
+  HANDS.set(L);
+  const b = document.getElementById("hand-save"); b.textContent = `✓ Đã tự lưu (${L.length} ván)`; b.classList.add("on"); clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "✓ Tự lưu"; b.classList.remove("on"); }, 1800);
   renderHands();
 }
-function handsExport() { const L = HANDS.get(); return JSON.stringify({ app: "Poker Coach", exported: new Date().toISOString(), count: L.length, hands: L }, null, 1); }
+var AUTO_T = 0; function scheduleAutoSave() { clearTimeout(AUTO_T); AUTO_T = setTimeout(autoSaveHand, 1200); }
+function handsExport() {
+  const L = HANDS.get(), J = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  return JSON.stringify({ app: "Poker Coach", version: (document.querySelector(".copyright b") || {}).textContent || "", exported: new Date().toISOString(), count: L.length,
+    imgLearn: Object.assign(imgLearnAgg(), { ms: IMGL.get().ms }), hands: L,
+    training: J("coach-progress"), sim: J("coach-sim-rec"), simCfg: J("coach-sim-cfg"),
+    settings: { state: J("coach-state"), ui: J("coach-ui"), geminiModel: (() => { try { return localStorage.getItem("coach-gemini-model"); } catch (e) { return null; } })(), geminiFast: GK.fast } }, null, 1);
+}
 function renderHands() {
   const el = document.getElementById("hands-list"); if (!el) return;
   const L = HANDS.get();
-  document.getElementById("hands-msg").textContent = L.length ? `${L.length} ván đã lưu.` : "Chưa có ván nào.";
+  const P0 = (typeof P !== "undefined" && P.hist) ? P.hist.length : 0;
+  document.getElementById("hands-msg").textContent = `${L.length} ván Tra cứu · ${P0} câu Luyện tập` + (imgLearnStat() ? " · " + imgLearnStat() : "") + ".";
   el.innerHTML = "";
   L.slice().reverse().forEach((h, k) => {
     const i = L.length - 1 - k, d = document.createElement("div"); d.className = "hand-item";
     const dt = new Date(h.t), when = `${dt.getDate()}/${dt.getMonth() + 1} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
     const b1 = document.createElement("b"); b1.textContent = `${h.hand} · ${h.sit.hero} · ${h.sit.stack}BB`;
     const s1 = document.createElement("span"); s1.textContent = `${when} · app: ${h.app ? h.app.title : "?"}${h.my ? " · bạn: " + h.my : ""}${h.note ? " · " + h.note : ""}`;
-    const open = document.createElement("button"); open.className = "btn"; open.textContent = "Mở"; open.onclick = () => applySituation(h.sit);
+    const open = document.createElement("button"); open.className = "btn"; open.textContent = "Mở"; open.onclick = () => { applySituation(h.sit); CUR_HID = h.id || null; document.getElementById("tab-look").click(); };
     const del = document.createElement("button"); del.className = "btn"; del.textContent = "Xoá"; del.onclick = () => { const M = HANDS.get(); M.splice(i, 1); HANDS.set(M); renderHands(); };
     const txt = document.createElement("div"); txt.append(b1, s1); d.append(txt, open, del); el.append(d);
   });
 }
 let DL = null; (async () => { if (window.claude && claude.use) DL = await claude.use("downloads"); })();
-document.getElementById("hand-save").onclick = saveHand;
+document.getElementById("hand-note").addEventListener("input", scheduleAutoSave);
+const flushSave = () => { if (AUTO_T) { clearTimeout(AUTO_T); autoSaveHand(); } };
+window.addEventListener("pagehide", flushSave); document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+setInterval(() => { if (!document.hidden && !AUTO_T) autoSaveHand(); }, 5000); // bắt cả thay đổi ở flop/turn/river
 document.getElementById("hands-export").onclick = () => {
-  const L = HANDS.get(); if (!L.length) return;
-  const d = new Date(), fname = `poker-coach-so-van-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+  const d = new Date(), z = n => String(n).padStart(2, "0"), fname = `poker-coach-du-lieu-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`;
   if (DL) { DL.save({ filename: fname, data: handsExport() }).then(() => { document.getElementById("hands-msg").textContent = "Đã lưu file. Gửi file này cho Claude trong chat."; }, () => { document.getElementById("hands-msg").textContent = "Không lưu được file, dùng nút 'Chép dạng chữ'."; }); return; }
   const blob = new Blob([handsExport()], { type: "application/json" }), a = document.createElement("a");
   a.download = fname;
@@ -4930,7 +4997,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.6 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.8 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };

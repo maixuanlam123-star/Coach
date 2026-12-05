@@ -1,5 +1,5 @@
 // Poker Coach: cho phép cài lên màn hình chính và dùng khi không có mạng
-const CACHE = "poker-coach-202612052330";
+const CACHE = "poker-coach-202612052340";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
