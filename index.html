@@ -919,7 +919,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.4</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.5</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1181,6 +1181,8 @@ const R = {
   // raise ép người limp (limper trong giải thường yếu)
   ISO: "55+, A7s+, A5s-A4s, ATo+, KTs+, QTs+, JTs, T9s, KJo+, QJo",
   ISO_EARLY: "77+, ATs+, AJo+, KJs+, QJs, KQo",
+  // người ở vị trí muộn raise cô lập (iso) một người limp: rộng vì người limp thường bài yếu
+  ISO_VS_LIMP_LATE: "22+, A2s+, K8s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, A8o+, KTo+, QJo",
   // limp theo có vị trí: bài chơi tốt trong pot nhiều người
   OVERLIMP: "22-44, A2s-A6s, K6s-K9s, Q8s-Q9s, J8s-J9s, T8s, 98s, 87s, 76s, 65s, 54s",
   // BB gặp SB limp: raise rộng (gồm cả bluff)
@@ -1334,10 +1336,13 @@ function decide(st) {
       const sq = o.squeeze ? `Đây là squeeze: ${v} 3-bet sau khi đã có người call lượt raise của bạn. ` : "";
       const best = o.raise.ev >= Math.max(0, o.call.ev) ? "allin" : o.call.ev > 0 ? "call" : "fold";
       const bestEv = Math.max(0, o.raise.ev, o.call.ev);
-      Object.assign(res, { opts: o, sub: `${v} 3-bet ${fmt(o.sizeV)}BB${o.squeeze ? " (squeeze)" : ""}, stack hiệu dụng ${fmt(E1)}BB`, chart: { set: o.callSet, label: `Bài ${v} sẽ call nếu bạn all-in` } });
-      res.reason.push(`${sq}Range 3-bet của ${v} ước tính ~${Math.round(o.villain.pct * 100)}% bài (gồm bài mạnh và một phần bluff như A5s, bài đồng chất nối nhau).`);
+      const w = o.limp ? "raise cô lập" : "3-bet";
+      Object.assign(res, { opts: o, sub: `${v} ${o.limp ? "iso-raise" : "3-bet"} ${fmt(o.sizeV)}BB${o.squeeze ? " (squeeze)" : ""}, stack hiệu dụng ${fmt(E1)}BB`, chart: { set: o.callSet, label: `Bài ${v} sẽ call nếu bạn all-in` } });
+      if (o.limp) { res.reason = res.reason.filter(x => !/lẽ ra nên bỏ từ đầu/.test(x)); res.reason.push(`Bạn đã limp, ${v} raise để cô lập bạn. Người iso thường dùng bài rộng (~${Math.round(o.villain.pct * 100)}%) vì biết người limp hay cầm bài yếu, nên all-in đè (limp-shove) có nhiều fold equity.`); }
+      else res.reason.push(`${sq}Range 3-bet của ${v} ước tính ~${Math.round(o.villain.pct * 100)}% bài (gồm bài mạnh và một phần bluff như A5s, bài đồng chất nối nhau).`);
       res.reason.push(`Nếu bạn all-in ${fmt(E1)}BB: ${v} cần thắng ${Math.round(o.needV * 100)}% để call, nên chỉ call với phần mạnh (xem bảng). ${v} bỏ ~${Math.round(o.raise.fe * 100)}% → bạn ăn ngay ${fmt(o.potNow)}BB; bị call bạn thắng ${Math.round(o.raise.eqc * 100)}%. EV all-in ${o.raise.ev >= 0 ? "+" : ""}${fmt(o.raise.ev)}BB.`);
-      res.reason.push(`Nếu chỉ call ${fmt(o.call.amt)}BB: bạn thắng ${Math.round(o.eq * 100)}% trước cả range 3-bet, cần ${Math.round(o.need * 100)}%; ${E1 <= 25 ? "nhưng stack còn lại chỉ khoảng 1 pot nên trượt flop là phải bỏ trước lượt all-in, khó thực hiện hết tỷ lệ thắng" : "sau flop còn phải chơi tiếp"}. EV call ${o.call.ev >= 0 ? "+" : ""}${fmt(o.call.ev)}BB.`);
+      res.reason.push(`Nếu chỉ call ${fmt(o.call.amt)}BB: bạn thắng ${Math.round(o.eq * 100)}% trước cả range 3-bet, cần ${Math.round(o.need * 100)}%; ${E1 <= 25 ? "nhưng stack còn lại chỉ khoảng 1 pot nên trượt flop là phải bỏ trước lượt all-in, khó thực hiện hết tỷ lệ thắng" : "sau flop còn phải chơi tiếp"}. EV call ${o.call.ev >= 0 ? "+" : ""}${fmt(o.call.ev)}BB.`.replace("range 3-bet", "range " + w));
+      if (o.limp) res.reason.push("Bài học: ở giải có ante, bài không đủ mạnh để raise thì nên bỏ; limp mời người sau raise cô lập và bạn phải chơi không vị trí.");
       if (o.squeeze) res.reason.push("Người đã call phía trước vẫn có thể call tiếp lượt all-in của bạn (hiếm, vì họ đã chỉ call chứ không raise); app coi như họ bỏ.");
       if (best === "fold") return Object.assign(res, { act: "fold", title: "BỎ BÀI" });
       if (bestEv < 0.3) return Object.assign(res, { act: "close", closeAlt: best, title: "SÁT NÚT", sub: res.sub + ": bỏ hoặc " + (best === "call" ? "call" : "all-in") });
@@ -1400,6 +1405,18 @@ function decide(st) {
     const potNow = szOf(H, op) * (1 + callsB.length) + (op === "SB" ? 1 : op === "BB" ? 0.5 : 1.5) + ANTE;
     res.opts = optionsVsOpen(st, { op, E, potNow, nCallers: callsB.length, behind: after.filter(p => A(p) !== "fold").length, inBlind, early });
     const ctx = `${op} mở raise${_sizes && _sizes[op] > 0 ? " " + fmt(_sizes[op]) + "BB" : ""}` + (callsB.length ? `, ${callsB.length} người call` : "") + (E < H ? ` (${op} chỉ có ${fmt(E)}BB)` : "");
+    // stack quá ngắn so với lượt raise (all-in chỉ thêm ít hơn ~1,5 lần lượt raise): người raise gần như luôn call
+    // → quyết định bằng tỷ lệ pot thuần: tỷ lệ thắng trước range mở raise ≥ tỷ lệ cần thì all-in, không thì bỏ.
+    const opSz = szOf(H, op);
+    if (H <= opSz * 2.5 && callsB.length === 0) {
+      const heroIn = posted(hp), add = H - heroIn, finalPot = potNow + add + Math.max(0, Math.min(E, H) - opSz);
+      const need = add / finalPot, eq = res.opts.eq;
+      res.opts.raise = Object.assign({}, res.opts.raise, { kind: "allin", size: H, fe: 0, eqc: eq, ev: eq * finalPot - add });
+      const why = `Bạn chỉ còn ${fmt(H)}BB, ${op} đã raise ${fmt(opSz)}BB nên all-in của bạn gần như chắc bị call. Bỏ thêm ${fmt(add)}BB để tranh pot ${fmt(finalPot)}BB → cần thắng ${Math.round(need * 100)}%; ${hand} thắng ~${Math.round(eq * 100)}% trước bài ${op} mở raise.`;
+      if (eq >= need + 0.02) return Object.assign(res, { act: "allin", accept: ["allin", "call"], title: "ALL-IN", sub: ctx, chart: null }, push(res, why + " Đủ tỷ lệ pot → all-in."));
+      if (eq >= need - 0.02) return Object.assign(res, { act: "close", closeAlt: "allin", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc all-in đều được`, chart: null }, push(res, why + " Gần như hoà vốn."));
+      return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctx, chart: null }, push(res, why + " Không đủ tỷ lệ pot."));
+    }
     if (E <= 25) {
       const jamTxt = reshoveTxt(rk(st, op), hp, E, callsB.length > 0);
       const jam = adjust(rset(jamTxt), f);
@@ -1721,7 +1738,8 @@ function eqClsVsSet(cls, set, dead, iters) {
 function optionsVs3bet(st, v, E) {
   const hp = st.hero, hand = st.hand, PL = posList(st.max), H = st.stack;
   const early = isEarly(rk(st, hp));
-  const heroIn = _sizes && _sizes[hp] > 0 ? _sizes[hp] : openSize(H, hp);
+  const limp = !!st.heroLimp;
+  const heroIn = limp ? 1 : _sizes && _sizes[hp] > 0 ? _sizes[hp] : openSize(H, hp);
   const sizeV = Math.min(E, _sizes && _sizes[v] > 0 ? _sizes[v] : Math.round(heroIn * 3 * 10) / 10);
   // tiền đã nằm trong pot
   const out = { SB: 0.5, BB: 1 };
@@ -1731,10 +1749,13 @@ function optionsVs3bet(st, v, E) {
   const potNow = ANTE + Object.values(out).reduce((a, b) => a + b, 0);
   const dead = potNow - heroIn - sizeV;
   const squeeze = callers.some(p => PL.indexOf(p) > PL.indexOf(hp) && PL.indexOf(p) < PL.indexOf(v));
-  let t3 = adjust(rset(v === "SB" && !early ? R.SB_3BET_VS_LATE : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), villainF(st));
-  if (squeeze) t3 = topOf(t3, 0.85); // squeeze chặt hơn 3bet thường một chút
+  const lateV = ["CO", "BTN", "SB", "BB"].includes(v);
+  let t3 = limp ? adjust(rset(lateV ? R.ISO_VS_LIMP_LATE : R.ISO), villainF(st))
+    : adjust(rset(v === "SB" && !early ? R.SB_3BET_VS_LATE : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), villainF(st));
+  if (squeeze && !limp) t3 = topOf(t3, 0.85); // squeeze chặt hơn 3bet thường một chút
   const heroCards = st.heroCards || combosOfClass(hand)[0], deadC = new Set(heroCards);
-  const jamSet = rset(early ? R.VS_3BET_JAM : R.VS_3BET_JAM_LATE); jamSet.add(hand);
+  // bài bạn có thể all-in đè: sau khi limp thì range rộng hơn (gần bảng all-in theo stack)
+  const jamSet = limp ? new Set([...shoveSet(Math.min(20, E), rk(st, hp))]) : rset(early ? R.VS_3BET_JAM : R.VS_3BET_JAM_LATE); jamSet.add(hand);
   const needV = (E - sizeV) / (dead + 2 * E);
   const callSet = new Set();
   t3.forEach(c => { if (eqClsVsSet(c, jamSet, new Set(), 2500) >= needV) callSet.add(c); });
@@ -1749,7 +1770,7 @@ function optionsVs3bet(st, v, E) {
   // stack nông (SPR thấp): bài không đôi, khác chất trượt flop là phải bỏ trước lượt all-in → thực hiện được ít tỷ lệ thắng
   const Rz = realize(hand, ip) * (spr < 1.5 ? (hand.length === 2 || hand.endsWith("s") ? 0.9 : 0.75) : 1) * (squeeze ? 0.9 : 1);
   const evCall = eqAll * Rz * (potNow + c) - c;
-  return { kind: "vs3", head: `${v} 3-bet${squeeze ? " (squeeze)" : ""} lên ${fmt(sizeV)}BB với khoảng ${Math.round(combosIn(t3) / 1326 * 100)}% bài; pot đang có ${fmt(potNow)}BB.`,
+  return { kind: "vs3", limp, head: limp ? `${v} raise cô lập (iso) lượt limp của bạn lên ${fmt(sizeV)}BB với khoảng ${Math.round(combosIn(t3) / 1326 * 100)}% bài; pot đang có ${fmt(potNow)}BB.` : `${v} 3-bet${squeeze ? " (squeeze)" : ""} lên ${fmt(sizeV)}BB với khoảng ${Math.round(combosIn(t3) / 1326 * 100)}% bài; pot đang có ${fmt(potNow)}BB.`,
     villain: { pos: v, pct: combosIn(t3) / 1326 }, squeeze, potNow, sizeV, needV, callSet, ip, behind: false,
     eq: eqAll, need: c / (potNow + c),
     call: { amt: c, ev: evCall, eqReal: eqAll * Rz },
@@ -2771,7 +2792,7 @@ function posAtSeat(n) { const PL = posList(st.max), N = PL.length; const k = (n 
 function rotatePos(d) {
   const PL = posList(st.max), N = PL.length, mp = q => PL[(PL.indexOf(q) + d + N * 4) % N];
   const ns = {}; PL.forEach(q => { if (q !== st.hero) ns[mp(q)] = st.stacks[q] > 0 ? st.stacks[q] : 25; });
-  st.hero = mp(st.hero); st.stacks = ns; st.acts = {}; st.sizes = {};
+  st.hero = mp(st.hero); st.stacks = ns; st.acts = {}; st.sizes = {}; st.heroLimp = false;
   if (typeof PF !== "undefined") { PF.board = []; PF.ov = {}; }
   if (typeof HD !== "undefined") { HD.street = 0; HD.post = { 1: {}, 2: {}, 3: {} }; HD.rng = { 1: {}, 2: {}, 3: {} }; HD.show = { p: null, cards: [] }; }
   saveState();
@@ -3468,7 +3489,7 @@ function update() {
   if (!hand) { showIdle("Chạm ghế BẠN trên bàn để chọn 2 lá bài."); renderPF(); return; }
   clearTimeout(timer);
   timer = setTimeout(() => {
-    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: pfHero() || heroCardsFor(hand), iters: 30000 });
+    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: pfHero() || heroCardsFor(hand), iters: 30000, heroLimp: heroLimped() });
     LAST = { r, hand, key: JSON.stringify([st.hero, hand, st.stack, st.acts, st.stacks, st.sizes, st.max, st.phase, st.style]) };
     if (MY.key !== LAST.key) { MY = { key: LAST.key, a: null }; }
     renderMyAct();
@@ -4615,6 +4636,12 @@ function initPF() {
 const CARD = x => { if (!x || typeof x !== "string") return null; x = x.trim().replace("10", "T"); const r = "23456789TJQKA".indexOf(x[0].toUpperCase()), su = "cdhs".indexOf((x[1] || "").toLowerCase().replace("♣", "c").replace("♦", "d").replace("♥", "h").replace("♠", "s")); return r < 0 || su < 0 ? null : r * 4 + su; };
 const SUITCH = { "♣": "c", "♦": "d", "♥": "h", "♠": "s" };
 function normCard(x) { if (typeof x !== "string") return null; let t = x.trim(); for (const k in SUITCH) t = t.replace(k, SUITCH[k]); return CARD(t); }
+// bạn đã limp (chưa ai raise trước bạn) rồi có người phía sau raise → tình huống iso-raise
+function heroLimped() {
+  const PL = TP(), hi = PL.indexOf(st.hero), isR = q => ["raise", "allin"].includes(actOf(st, q));
+  if (PL.slice(0, hi).some(isR) || !PL.slice(hi + 1).some(isR)) return false;
+  return !!st.heroLimp || (typeof MY !== "undefined" && MY.a === "call");
+}
 function applySituation(o) {
   if (!o || typeof o !== "object") throw new Error("không có dữ liệu");
   const max = +o.max === 9 ? 9 : 8; st.max = max;
@@ -4627,6 +4654,7 @@ function applySituation(o) {
   const pre = o.preflop || {};
   PL.forEach(p => { if (p === st.hero) return; const a = pre[p] && pre[p].a; if (["fold", "call", "raise", "allin"].includes(a)) { st.acts[p] = a; if (a === "raise" && +pre[p].amt > 0) st.sizes[p] = +pre[p].amt; } });
   if (pre[st.hero] && +pre[st.hero].amt > 0 && pre[st.hero].a === "raise") st.sizes[st.hero] = +pre[st.hero].amt;
+  st.heroLimp = !!(pre[st.hero] && pre[st.hero].a === "call");
   const hc = (o.heroCards || []).map(normCard).filter(c => c !== null);
   if (typeof MY !== "undefined") MY.a = null;
   if (hc.length === 2 && hc[0] !== hc[1]) { st.hc = hc; syncHeroHand(); }
@@ -4644,6 +4672,7 @@ function situationLink() {
   const PL = posList(st.max), pre = {};
   PL.forEach(p => { const a = actOf(st, p); if (p !== st.hero && a && a !== "none") pre[p] = Object.assign({ a }, st.sizes[p] ? { amt: st.sizes[p] } : {}); });
   const cc = c => "23456789TJQKA"[c >> 2] + "cdhs"[c & 3];
+  if (heroLimped()) pre[st.hero] = { a: "call", amt: 1 };
   const o = { max: st.max, hero: st.hero, stack: st.stack, stacks: st.stacks, preflop: pre, heroCards: (pfHero() || []).map(cc), board: PF.board.map(cc), phase: st.phase };
   ["flop", "turn", "river"].forEach((k, i) => { if (Object.keys(HD.post[i + 1]).length) o[k] = HD.post[i + 1]; });
   return location.href.split("#")[0] + "#tinh-huong=" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -4653,21 +4682,17 @@ function loadFromHash() {
   try { applySituation(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); history.replaceState(null, "", location.href.split("#")[0]); }
   catch (e) { alert("Link tình huống bị lỗi: " + e.message); }
 }
-const IMG_PROMPT = `Đây là ảnh chụp màn hình một ván poker giải đấu No-Limit Hold'em (thường là app X-Poker, GGPoker, PokerStars...), bàn 8 hoặc 9 người, có ante. Người chơi chính ("hero") là người có 2 lá bài ngửa ở giữa phía dưới.
-Hãy đọc ảnh và trả về DUY NHẤT một JSON theo mẫu:
-{"ok":true,"max":8,"hero":"BTN","heroCards":["As","Jh"],"stack":25,"stacks":{"UTG":30,"SB":18.5},"preflop":{"UTG":{"a":"fold"},"CO":{"a":"raise","amt":2.2},"SB":{"a":"call"}},"board":["Qd","Jd","7c"],"flop":{"SB":{"a":"check"},"BTN":{"a":"bet","amt":3}},"turn":{},"river":{},"phase":"late","note":"ghi chú ngắn nếu có chỗ không chắc"}
+const IMG_PROMPT = `Ảnh chụp bàn poker giải đấu (thường là X-Poker). Hero = người có 2 lá ngửa ở dưới giữa. BỎ QUA tên người chơi, avatar, chữ trang trí. Chỉ đọc: nút D, stack (số BB dưới mỗi ghế), chip đã đặt trên bàn, bài của hero, lá trên bàn.
+Trả về DUY NHẤT JSON, ví dụ:
+{"ok":true,"max":8,"hero":"BB","heroCards":["Kc","6c"],"stack":22.9,"stacks":{"BTN":62.9,"SB":30.2},"preflop":{"BTN":{"a":"raise","amt":4.5},"SB":{"a":"fold"}},"board":[],"flop":{},"turn":{},"river":{}}
 Quy tắc:
-- Vị trí đặt tên theo nút dealer (D): BTN là ghế có D, rồi theo chiều kim đồng hồ SB, BB, sau đó UTG, UTG+1, (UTG+2 nếu 9 người), MP, HJ, CO. Bàn 8 người: UTG, UTG+1, MP, HJ, CO, BTN, SB, BB. Bàn 9 người: UTG, UTG+1, UTG+2, MP, HJ, CO, BTN, SB, BB. Ghế trống không tính; nếu ít hơn 8 người vẫn dùng max 8 và bỏ các vị trí sớm (UTG trước).
-- Mọi số chip đổi ra đơn vị big blind (BB): stack = stack hiện tại + phần đã bỏ vào pot ván này (stack đầu ván), chia cho big blind; amt = TỔNG số BB người đó đã đặt ở street đó (ví dụ raise lên 2,2BB thì amt 2.2). Nếu app đã hiện sẵn theo BB thì dùng luôn.
-- Lá bài: hạng 2-9,T,J,Q,K,A + chất c (♣ tép), d (♦ rô), h (♥ cơ), s (♠ bích). Nhiều app (như X-Poker) dùng bộ bài 4 màu: XANH LÁ = c (tép), XANH DƯƠNG = d (rô), ĐỎ = h (cơ), ĐEN = s (bích); nhìn cả màu lẫn hình chất.
-- X-Poker: số dưới tên là stack theo BB; số cạnh chip trên bàn là tiền đã đặt ở street hiện tại; dòng "Blinds: 400/800(100)" cho biết blind/ante; người "Sitting Out" vẫn tính là ngồi bàn (ghế có người) nhưng coi như bỏ bài. Ít hơn 8 người: dùng max 8 và chỉ dùng các vị trí cuối (6 người = MP, HJ, CO, BTN, SB, BB; 7 người thêm UTG+1).
-- Nếu chưa tới lượt hero (các nút hiện kiểu "F/C", "Theo …" chờ sẵn) thì chỉ ghi những người ĐÃ đặt tiền/đã bỏ bài.
-- preflop chỉ ghi những người đã hành động trước lượt hiện tại: fold, call, raise, allin. Người chưa tới lượt thì không ghi. Không ghi hành động của hero ở street đang chờ hero quyết định.
-- flop/turn/river: check, bet, call, raise, allin, fold với amt (BB) nếu có.
-- phase: early (đầu giải), late (đã đóng đăng ký), bubble (sát vào tiền), itm (đã vào tiền), final (bàn chung kết); không biết thì bỏ trống.
-- Nếu ảnh không phải bàn poker thì trả {"ok":false,"note":"lý do"}.`;
+- Vị trí tính từ ghế có D = BTN, theo chiều kim đồng hồ: SB, BB, rồi người tiếp theo nói đầu. Bàn 8: UTG, UTG+1, MP, HJ, CO, BTN, SB, BB. Ít người hơn thì bỏ vị trí đầu (6 người: MP, HJ, CO, BTN, SB, BB; 7 người: UTG+1, MP, HJ, CO, BTN, SB, BB). Ghế "Sitting Out" vẫn tính vị trí, coi như fold.
+- stack = số BB còn lại + chip người đó đã đặt ở ván này. amt = tổng BB đã đặt ở street đó.
+- Bài: 2-9,T,J,Q,K,A + c/d/h/s. Bộ bài 4 màu: xanh lá=c, xanh dương=d, đỏ=h, đen=s.
+- preflop/flop/turn/river: chỉ ghi người ĐÃ hành động (fold, call, raise, allin, check, bet). Không ghi hero ở lượt đang chờ.
+- Không phải bàn poker: {"ok":false}.`;
 // ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
-const GK = { get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} } };
+const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} } };
 let CLAUDE_SAMPLE = null;
 // thu nhỏ ảnh trước khi gửi (cạnh dài ≤ 1100px, JPEG) → gửi nhanh, đọc nhanh hơn
 async function shrinkImage(f) {
@@ -4681,30 +4706,42 @@ async function shrinkImage(f) {
   } catch (e) { return f; }
 }
 const fileB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = () => no(new Error("không đọc được file ảnh")); r.readAsDataURL(f); });
+let IMG_STEP = () => {};
+async function fetchT(url, opt, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, Object.assign({}, opt, { signal: ctl.signal })); }
+  catch (e) { throw new Error(e.name === "AbortError" ? `quá ${Math.round(ms / 1000)} giây không có phản hồi` : "không kết nối được tới Gemini (" + (e.message || "mạng") + ")"); }
+  finally { clearTimeout(t); }
+}
 async function geminiModels(key) {
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key));
+  const r = await fetchT("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + encodeURIComponent(key), {}, 15000);
   if (!r.ok) throw new Error(r.status === 400 || r.status === 403 ? "API key Gemini không đúng hoặc chưa bật" : "không lấy được danh sách model (" + r.status + ")");
   const j = await r.json();
   const ver = n => { const m = n.match(/gemini-(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : 0; };
   return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace("models/", ""))
-    .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/lite|image|tts|audio|live|embed|thinking-exp/.test(n))
+    .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|embed|thinking-exp/.test(n) && (GK.fast ? /lite/.test(n) : !/lite/.test(n)))
     .sort((a, b) => (ver(b) - ver(a)) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
 }
 async function geminiJSON(prompt, file) {
   const key = GK.key; if (!key) throw new Error("chưa có Gemini API key");
   const data = await fileB64(file);
+  IMG_STEP("đã thu nhỏ ảnh còn " + Math.round(data.length * 0.75 / 1024) + " KB");
   let list; try { const c = localStorage.getItem("coach-gemini-model"); list = c ? [c] : null; } catch (e) {}
-  if (!list) list = (await geminiModels(key)).slice(0, 3);
+  if (!list) { IMG_STEP("đang chọn model Gemini"); list = (await geminiModels(key)).slice(0, 3); }
   if (!list.length) throw new Error("tài khoản Gemini không có model đọc ảnh");
   let lastErr;
   for (const model of list) {
     const ver = parseFloat((model.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
-    const think = ver >= 3 ? { thinkingLevel: "low" } : ver >= 2.5 ? { thinkingBudget: 0 } : null; // tắt/giảm "suy nghĩ" cho nhanh
+    const think = ver >= 3 ? { thinkingLevel: "minimal" } : ver >= 2.5 ? { thinkingBudget: 0 } : null; // tắt "suy nghĩ" cho nhanh
     const body = t => JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: Object.assign({ responseMimeType: "application/json", temperature: 0.1 }, t ? { thinkingConfig: t } : {}) });
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-    let r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(think) });
-    if (r.status === 400 && think) r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(null) });
-    if (!r.ok) { lastErr = new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : "Gemini báo lỗi " + r.status); if (r.status === 429) throw lastErr; try { localStorage.removeItem("coach-gemini-model"); } catch (e) {} continue; }
+    IMG_STEP("đang gửi ảnh cho " + model);
+    let r;
+    try { r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(think) }, 40000); }
+    catch (e) { lastErr = new Error(model + ": " + e.message); try { localStorage.removeItem("coach-gemini-model"); } catch (x) {} continue; }
+    if (r.status === 400 && think && think.thinkingLevel === "minimal") { IMG_STEP("thử lại " + model + " (thinking thấp)"); r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body({ thinkingLevel: "low" }) }, 40000); }
+    if (r.status === 400 && think) { IMG_STEP("thử lại " + model + " (không dùng thinking)"); r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(null) }, 40000); }
+    if (!r.ok) { let det = ""; try { const j = await r.json(); det = j && j.error && j.error.message ? ": " + String(j.error.message).slice(0, 140) : ""; } catch (x) {} lastErr = new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : model + " báo lỗi " + r.status + det); if (r.status === 429) throw lastErr; try { localStorage.removeItem("coach-gemini-model"); } catch (e) {} continue; }
     const j = await r.json();
     const t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || "").join("");
     const m = t.match(/\{[\s\S]*\}/); if (!m) { lastErr = new Error("Gemini không trả kết quả đọc được"); continue; }
@@ -4723,9 +4760,13 @@ async function geminiJSON(prompt, file) {
   inp.onchange = async () => {
     const f0 = inp.files && inp.files[0]; inp.value = ""; if (!f0) return;
     btn.disabled = true; const t0 = Date.now(), who = CLAUDE_SAMPLE ? "Claude" : "Gemini";
-    const tick = setInterval(() => { msg.textContent = `${who} đang đọc ảnh… ${Math.round((Date.now() - t0) / 1000)} giây`; }, 500);
+    let step = "đang chuẩn bị ảnh";
+    const show = () => { msg.textContent = `⏱ ${Math.round((Date.now() - t0) / 1000)} giây · ${who}: ${step}…`; };
+    IMG_STEP = x => { step = x; show(); }; show();
+    const tick = setInterval(show, 500);
     try {
       const f = await shrinkImage(f0);
+      if (CLAUDE_SAMPLE) IMG_STEP("đang đọc ảnh");
       const o = CLAUDE_SAMPLE ? await CLAUDE_SAMPLE.json(IMG_PROMPT, { images: [f], modelTier: "quick" }) : await geminiJSON(IMG_PROMPT, f);
       clearInterval(tick);
       if (!o || o.ok === false) { msg.textContent = "Không đọc được tình huống: " + String((o && o.note) || "ảnh không rõ"); return; }
@@ -4734,7 +4775,7 @@ async function geminiJSON(prompt, file) {
     } catch (e) {
       clearInterval(tick);
       if (e && e.code && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "images_unavailable"].includes(e.code)) { CLAUDE_SAMPLE = null; msg.textContent = "Claude không đọc ảnh được ở đây. Dán Gemini API key trong menu Aa để dùng Gemini."; return; }
-      msg.textContent = e && e.code === "rate_limited" ? "Đang bị giới hạn lượt dùng Claude, thử lại sau." : "Không đọc được ảnh: " + ((e && e.message) || (e && e.code) || "lỗi") + ".";
+      msg.textContent = (e && e.code === "rate_limited" ? "Đang bị giới hạn lượt dùng Claude, thử lại sau." : "✗ Không đọc được ảnh: " + ((e && e.message) || (e && e.code) || "lỗi") + ".") + ` (sau ${Math.round((Date.now() - t0) / 1000)} giây)`;
     } finally { clearInterval(tick); btn.disabled = false; }
   };
   (async () => {
@@ -4800,9 +4841,10 @@ function toggleUIMenu() {
     m.innerHTML = `<div class="lbl">Cỡ hiển thị</div><div class="seg">${[80, 90, 100, 110].map(z => `<button data-z="${z}" aria-pressed="${UI.z === z}">${z}%</button>`).join("")}</div>
       <div class="lbl" style="margin-top:6px">Gemini API key (đọc ảnh)</div>
       <div class="row gk-row"><input id="gk-in" type="password" placeholder="${GK.key ? "Đã lưu key · dán key mới để thay" : "Dán key lấy ở aistudio.google.com/apikey"}" autocomplete="off"><button class="btn" data-k="gk-save">Lưu</button>${GK.key ? '<button class="btn" data-k="gk-del">Xoá</button>' : ""}</div>
+      <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.4 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.5 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
@@ -4810,6 +4852,7 @@ function toggleUIMenu() {
   m.addEventListener("click", e => {
     e.stopPropagation();
     if (e.target.dataset && e.target.dataset.k === "gk-save") { const v = (m.querySelector("#gk-in").value || "").trim(); if (!v) return; GK.key = v; m.querySelector("#gk-msg").textContent = "Đang kiểm tra key…"; geminiModels(v).then(l => { m.querySelector("#gk-msg").textContent = l.length ? "✓ Key dùng được (model " + l[0] + "). Bấm 📷 ở Tra cứu để đọc ảnh." : "Key hợp lệ nhưng không có model đọc ảnh."; }, er => { m.querySelector("#gk-msg").textContent = "✗ " + er.message; }); return; }
+    if (e.target.dataset && e.target.dataset.k === "gk-fast") { GK.fast = e.target.checked; return; }
     if (e.target.dataset && e.target.dataset.k === "gk-del") { GK.key = ""; draw(); return; }
     if (e.target.dataset && e.target.dataset.k === "link") { const u = situationLink(); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { e.target.textContent = "✓ Đã chép link"; }, () => { prompt("Chép link này:", u); }); return; }
     if (e.target.dataset && e.target.dataset.k === "table") { if (e.target.checked) delete UI.noTable; else UI.noTable = 1; document.body.classList.toggle("no-table", !!UI.noTable); saveUI(); return; }
