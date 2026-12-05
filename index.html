@@ -704,7 +704,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 .ochips > div { padding: 5px 8px; font-size: 11.5px; line-height: 1.35; }
 .ochips b { display: inline; margin-right: 5px; font-size: 12px; }
 .v-more { margin-top: 3px; padding: 2px 0; font-size: 11px; }
-#table { margin-left: auto; margin-right: auto; }
+#table, #t-table { width: 100%; max-width: 100%; margin-left: auto; margin-right: auto; }
 </style>
 </head>
 <body class="mode-look">
@@ -3430,6 +3430,7 @@ function myAnswer(a) {
 
 document.addEventListener("click", e => { if (e.target.closest("#next-hand")) { nextHand(); renderStacks(true); update(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
 function update() {
+  requestAnimationFrame(() => { if (typeof fitTable === "function") fitTable(); });
   { const nh = document.getElementById("next-hand"); if (nh) { const PL = posList(st.max), nb = seatOf("BTN") % PL.length + 1; nh.title = `Ván mới: nút D sang ghế ${nb}, bạn thành ${PL[(PL.indexOf(st.hero) - 1 + PL.length) % PL.length]}`; } }
   renderQuick();
   st.stacks[st.hero] = st.stack;
@@ -3660,6 +3661,7 @@ function newTrain() {
     cb.textContent = s.kind === "rfi" ? (s.hero === "BB" ? "CHECK" : "LIMP") : "CALL";
     rb.textContent = s.kind === "rfi" ? "RAISE" : s.kind === "open3" ? "4-BET" : "3-BET"; }
   document.getElementById("t-result").hidden = true;
+  setTimeout(fitTable, 0);
   showIdle("Bạn chọn phương án nào?");
   document.getElementById("v-hand").innerHTML = cardsHTML(s.cards);
   renderLevels(); renderScore();
@@ -4592,12 +4594,17 @@ if (!UI.z) UI.z = PHONE ? 90 : 100;
 function saveUI() { try { localStorage.setItem("coach-ui", JSON.stringify(UI)); } catch (e) {} }
 // bàn Tra cứu vừa khít màn hình: không để ghế BẠN bị thanh menu dưới che
 function fitTable() {
-  const t = document.getElementById("table"); if (!t) return;
   const z = (parseFloat(document.body.style.zoom) || 100) / 100, vh = innerHeight / z;
-  const nav = document.querySelector("nav, .nav"), navH = nav ? nav.getBoundingClientRect().height / z : 80;
-  const avail = vh - navH - 330; // header + khung phương án + hàng street + nhãn bài của bạn
-  const w = Math.max(280, Math.min(t.parentNode.clientWidth, avail / 0.92));
-  t.style.width = w + "px";
+  const nav = document.querySelector(".nav"), navH = nav ? nav.offsetHeight : 80;
+  ["table", "t-table"].forEach(id => {
+    const t = document.getElementById(id); if (!t || !t.offsetParent) return;
+    t.style.width = "";
+    let top = 0; for (let e = t; e; e = e.offsetParent) top += e.offsetTop;
+    const room = vh - navH - top - 70; // chừa nhãn bài của bạn dưới ghế
+    const full = t.offsetWidth;
+    const w = Math.max(250, Math.min(full, room / 0.92));
+    if (w < full - 4) t.style.width = w + "px";
+  });
 }
 addEventListener("resize", () => fitTable());
 function applyZoom() { document.body.style.zoom = UI.z === 100 ? "" : UI.z + "%"; setTimeout(fitTable, 0); }
