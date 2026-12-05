@@ -473,6 +473,40 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 .hd-adv summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 700; padding: 4px 0; }
 .hd-adv[open] { display: flex; flex-direction: column; gap: 6px; }
 
+.hc-slots { display: flex; gap: 8px; min-height: 56px; }
+.hc-slots .slot { width: 40px; height: 56px; border: 1.5px dashed var(--line); border-radius: 7px; }
+.hc-slots [data-hi] { cursor: pointer; }
+#sh-tmax button { padding: 7px 10px; font-size: 13px; }
+.seat.hero.need .chip { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(245,197,66,.6); } 50% { box-shadow: 0 0 0 10px rgba(245,197,66,0); } }
+
+.quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; position: relative; }
+.qbtn::after { content: "›"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 20px; }
+.qbtn .qt { font: 700 13px var(--font-body); color: var(--gold); padding-right: 14px; }
+.qbtn .qs { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-right: 14px; }
+.popup-panel:not(.in-sheet) { display: none !important; }
+.popup-panel.in-sheet { background: none; border: 0; box-shadow: none; padding: 0; }
+.popup-panel.in-sheet > .row:first-child > .lbl:first-child { display: none; }
+
+/* bài trên tay mỗi ghế */
+.seat .hole { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; z-index: 2; pointer-events: none; }
+.seat .hole .pcard { width: 19px; height: 26px; font-size: 11px; border-radius: 3px; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
+.seat .hole .pcard .s { font-size: 9px; }
+.seat .hole .cb { width: 15px; height: 21px; border-radius: 3px; background: repeating-linear-gradient(45deg, #b3263a 0 3px, #8e1b2c 3px 6px); border: 1.5px solid #f4f1e8; box-shadow: 0 2px 5px rgba(0,0,0,.5); }
+.seat .hole .cb + .cb { margin-left: -6px; transform: rotate(8deg); }
+.seat .hole .cb:first-child { transform: rotate(-6deg); }
+.seat .hole .cb.empty { background: rgba(255,255,255,.06); border: 1.5px dashed rgba(255,255,255,.35); }
+.seat.hero .hole { top: -20px; }
+
+.hq-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hq-row .seg button { padding: 7px 9px; font-size: 12.5px; }
+.hq-ranks { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
+.hq-ranks button { height: 38px; min-width: 0; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: #f4f1e8; color: #12161f; font: 800 15px var(--font-display); }
+.hq-ranks button.sel { background: var(--gold); border-color: var(--gold); }
+.hq-exact summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 700; padding: 4px 0; }
+.hq-exact[open] summary { margin-bottom: 6px; }
+
 /* ---- gọn cho điện thoại: thu/mở khung, cỡ hiển thị ---- */
 .tool { border: 1px solid var(--line); background: var(--surface2); color: var(--ink); border-radius: 999px; padding: 5px 10px; font: 800 12.5px/1 var(--font-body); }
 .panel > .lbl:first-child, .panel > .row:first-child > .lbl:first-child { cursor: pointer; user-select: none; }
@@ -515,6 +549,18 @@ body.no-table #table { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- khung phương án gọn (mọi kích thước màn hình) ---- */
+.verdict { padding: 8px 10px; border-radius: 12px; gap: 2px 8px; grid-template-columns: 1fr auto; align-items: center; }
+.verdict::before { width: 70px; height: 70px; opacity: .12; }
+.verdict .act, body.scrolled .verdict .act { font-size: 19px; line-height: 1.1; text-shadow: none; }
+.verdict .sub { font-size: 11.5px; line-height: 1.3; }
+.verdict .hand { gap: 3px; align-self: start; }
+.verdict .pcard, body.scrolled .verdict .pcard { width: 22px; height: 30px; font-size: 13px; border-radius: 4px; box-shadow: none; }
+.verdict .pcard .s, body.scrolled .verdict .pcard .s { font-size: 10px; }
+.ochips { margin-top: 4px; gap: 5px; }
+.ochips > div { padding: 5px 8px; font-size: 11px; line-height: 1.35; border-radius: 8px; }
+.ochips b { font-size: 11px; margin-bottom: 1px; }
 </style>
 </head>
 <body class="mode-look">
@@ -654,34 +700,23 @@ body.no-table #table { display: none; }
 
     <div class="panel guide" id="guide">
       <button class="x" id="guide-x" aria-label="Ẩn hướng dẫn">×</button>
-      <b>Cách dùng:</b> ① chọn 2 lá bài → ② chọn vị trí và stack của bạn → ③ chạm từng ghế trên bàn để nhập hành động → ④ chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án cho street đang chọn hiện ở khung trên cùng; tóm tắt cả ván ở mục ④.
+      <div><b>Cách dùng:</b> ① chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> trên bàn để chọn 2 lá bài, vị trí, bàn 8/9 và stack → ② chạm từng ghế khác để nhập hành động → ③ chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục ③ bên dưới.</div>
     </div>
 
-    <div class="panel">
-      <div class="lbl step">① Bài của bạn</div>
-      <div class="ranks" id="ranks"></div>
-      <div class="row" style="justify-content:space-between">
-        <div class="seg" id="suit"><button data-v="o" aria-pressed="true">Khác chất</button><button data-v="s" aria-pressed="false">Đồng chất</button></div>
-        <span class="foot" id="hand-hint">Chạm 2 lá. Đôi thì chạm 1 lá 2 lần.</span>
-      </div>
+    <div class="quick-row">
+      <button type="button" class="qbtn" id="q-acts"><span class="qt">② Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
+      <button type="button" class="qbtn" id="q-style"><span class="qt">Kiểu chơi đối thủ</span><span class="qs" id="q-style-s"></span></button>
     </div>
 
-    <div class="panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl step">② Vị trí và stack của bạn</div><div class="seg" id="tmax"><button data-v="8">Bàn 8</button><button data-v="9">Bàn 9</button></div></div>
-      <div class="chips" id="pos"></div>
-      <div class="lbl">Stack của bạn (BB)</div>
-      <div class="chips" id="stack"></div>
-    </div>
-
-    <div class="panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl step">③ Hành động từng vị trí</div><label class="toggle small"><input type="checkbox" id="hide-fold"> Ẩn ghế Fold trên bàn</label></div>
+    <div class="panel popup-panel" id="acts-panel">
+      <div class="row" style="justify-content:space-between"><div class="lbl step">② Hành động từng vị trí</div><label class="toggle small"><input type="checkbox" id="hide-fold"> Ẩn ghế Fold trên bàn</label></div>
       <div class="foot">Theo thứ tự hành động. Nhập những người trước bạn đã làm gì; người sau bạn chỉ nhập khi họ raise lại hoặc all-in sau lượt raise của bạn. Ô số là stack (BB).</div>
       <div class="acts-list" id="acts-list"></div>
       <button class="btn" id="reset">Ván mới: mọi người về Fold</button>
     </div>
 
     <div class="panel pf" id="pf-panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl step">④ Phân tích cả ván</div><button class="tool" id="pf-clear" type="button">Xóa board</button></div>
+      <div class="row" style="justify-content:space-between"><div class="lbl step">③ Phân tích cả ván</div><button class="tool" id="pf-clear" type="button">Xóa board</button></div>
       <div class="foot">Chạm <b>giữa bàn</b> để nhập flop, turn, river. Chọn street ở hàng nút trên bàn, rồi chạm từng ghế để nhập check / bet / call / raise / bỏ. Pot và mức bet bạn phải đối mặt app tự tính.</div>
       <div class="hd-sum" id="hd-sum"></div>
       <div class="pf-res" id="pf-res"></div>
@@ -708,7 +743,7 @@ body.no-table #table { display: none; }
       <details class="tips"><summary id="tips-title">Mẹo giai đoạn này</summary><ul class="reason" id="tips"></ul></details>
     </div>
 
-    <div class="panel">
+    <div class="panel popup-panel" id="style-panel">
       <div class="row" style="justify-content:space-between">
         <div class="lbl">Kiểu chơi của đối thủ <span class="opt">(không bắt buộc)</span></div>
         <div class="seg" id="style"><button data-v="tight" aria-pressed="false">Chặt</button><button data-v="normal" aria-pressed="true">Bình thường</button><button data-v="loose" aria-pressed="false">Lỏng</button></div>
@@ -937,16 +972,21 @@ const EARLY = ["UTG9", "UTG", "UTG+1", "UTG+2", "MP", "HJ"];
 const ANTE = 1; // ante tổng của bàn ~1BB (BB ante)
 
 const R = {
+  // Mở raise khi chưa ai vào pot (bàn 8, ante BB, ~25–60BB) — gần với lời giải solver cho giải đấu
   OPEN: {
-    "UTG9": "77+, ATs+, KTs+, QJs, AQo+, KQo",
-    "UTG": "66+, A9s+, KTs+, QTs+, JTs, AJo+, KQo",
-    "UTG+1": "55+, A8s+, A5s, KTs+, QTs+, JTs, T9s, ATo+, KQo",
-    "MP": "44+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, ATo+, KJo+, QJo",
-    "HJ": "33+, A2s+, K8s+, Q9s+, J9s+, T8s+, 98s, 87s, A9o+, KTo+, QJo",
-    "CO": "22+, A2s+, K7s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, A8o+, KTo+, QTo+, JTo",
-    "BTN": "22+, A2+, K2s+, Q5s+, J7s+, T7s+, 96s+, 86s+, 75s+, 65s, 54s, K8o+, Q9o+, J9o+, T9o",
-    "SB": "22+, A2s+, A5o+, K5s+, Q7s+, J8s+, T8s+, 97s+, 87s, 76s, K9o+, QTo+, JTo",
+    "UTG9": "66+, A3s+, KTs+, QTs+, JTs, ATo+, KQo",
+    "UTG": "22+, A2s+, KTs+, QTs+, JTs, T9s, AJo+, KQo",
+    "UTG+1": "22+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, ATo+, KJo+",
+    "MP": "22+, A2s+, K8s+, Q9s+, J8s+, T8s+, 98s, 87s, 76s, ATo+, KJo+, QJo",
+    "HJ": "22+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, 65s, A9o+, KTo+, QTo+, JTo",
+    "CO": "22+, A2s+, K3s+, Q6s+, J7s+, T7s+, 96s+, 86s+, 75s+, 65s, 54s, A7o+, A5o, KTo+, QTo+, JTo",
+    "BTN": "22+, A2s+, K2s+, Q3s+, J5s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K8o+, Q9o+, J9o+, T8o+, 98o",
+    // SB: phần raise (bài mạnh + một phần bài chặn); phần còn lại của SB_PLAY là limp (call 0,5BB)
+    "SB": "22+, A2s+, A7o+, A5o, K8s+, KTo+, Q9s+, QJo, J9s+, T9s, K2s-K4s, Q5s, 64s, 53s",
   },
+  // SB chơi khoảng 85% bài khi cả bàn bỏ (raise + limp) như solver có ante, chỉ bỏ bài rác khác chất
+  SB_PLAY: "22+, A2s+, A2o+, K2s+, K2o+, Q2s+, Q2o+, J2s+, J4o+, T2s+, T5o+, 92s+, 95o+, 82s+, 85o+, 72s+, 74o+, 62s+, 64o+, 52s+, 54o, 42s+, 32s",
+
   SHOVE15: {
     "UTG9": "88+, AQs+, AKo", "UTG": "77+, AJs+, AQo+", "UTG+1": "77+, AJs+, AQo+",
     "MP": "55+, A9s+, ATo+, KJs+", "HJ": "55+, A9s+, ATo+, KJs+",
@@ -963,32 +1003,42 @@ const R = {
   },
   DEEP_SHOVE: "88+, AJs+, AQo+",
   // all-in đè lên lượt raise (dùng làm range của đối thủ và của bạn)
-  RESHOVE_VS_EARLY: "99+, AJs+, AQo+",
-  RESHOVE_VS_MID: "77+, ATs+, AJo+, KQs",
-  RESHOVE_VS_LATE: "55+, A9s+, A5s, ATo+, KJs+, KQo",
-  RESHOVE_VS_BTN: "33+, A7s+, A5s-A2s, A9o+, KTs+, QJs, KJo+",
+  RESHOVE_VS_EARLY: "88+, ATs+, AJo+, KQs",
+  RESHOVE_VS_MID: "66+, A8s+, A5s, ATo+, KJs+, KQo",
+  RESHOVE_VS_LATE: "44+, A7s+, A5s-A3s, A9o+, KTs+, QJs, KJo+",
+  RESHOVE_VS_BTN: "22+, A2s+, A7o+, A5o, K9s+, QTs+, JTs, KTo+, QJo",
   JAM_16_20: "22-77, A2s-A9s, A2o-ATo, KTs, QTs, JTs",
   OVERCALL: "99+, AQs+, AKo",
-  RESHOVE_VS_LATE_BLIND: "66+, A9s+, AJo+, KJs+",
-  RESHOVE_SHORT_VS_LATE: "44+, A7s+, A5s, ATo+, KTs+, QJs, KQo",
-  RESHOVE_SHORT_VS_EARLY: "77+, ATs+, AJo+, KQs",
-  THREEBET_VS_EARLY: "QQ+, AK",
-  THREEBET_VS_LATE: "TT+, AQ+, A5s-A4s",
+  RESHOVE_VS_LATE_BLIND: "55+, A8s+, A5s, ATo+, KJs+, KQo",
+  RESHOVE_SHORT_VS_LATE: "33+, A5s+, A9o+, K9s+, QTs+, KJo+",
+  RESHOVE_SHORT_VS_EARLY: "66+, A9s+, ATo+, KQs",
+  THREEBET_VS_EARLY: "QQ+, AK, AQs, A5s-A4s, KQs",
+  THREEBET_VS_LATE: "TT+, AQ+, AJs, KQs, A5s-A2s, K9s, Q9s, J9s, T8s, 97s, 86s, 75s, 65s",
+  SB_3BET_VS_LATE: "99+, AT+, A9s, KJ+, KTs, QTs+, JTs, A5s-A2s, K9s, T9s, 98s, 87s, 76s",
+  SB_CALL_VS_LATE: "22-88, A8s-A6s, Q9s, J9s",
+  SHORT_FLAT_IP: "22-88, A9s-AJs, KTs+, QTs+, JTs, T9s, 98s",
   CALL_VS_EARLY: "77-JJ, AJs-AQs, AQo, KQs",
   CALL_VS_LATE: "22-99, A2s-AJs, ATo-AJo, KTs+, QTs+, JTs, T9s, 98s, KQo",
-  BB_CALL_VS_LATE: "22+, A2s+, A2o+, K2s+, Q5s+, J7s+, T7s+, 96s+, 85s+, 75s+, 64s+, 54s, K8o+, Q9o+, J9o+, T9o, 98o",
-  BB_CALL_VS_EARLY: "22-JJ, A2s-AQs, ATo-AQo, KTs+, QTs+, JTs, T9s, 98s, KJo+",
+  BB_CALL_VS_LATE: "22+, A2s+, A2o+, K2s+, K5o+, Q2s+, Q7o+, J4s+, J7o+, T5s+, T7o+, 95s+, 97o+, 84s+, 86o+, 74s+, 76o, 63s+, 65o, 53s+, 43s",
+  BB_CALL_VS_EARLY: "22-JJ, A2s-AQs, A7o-AQo, A5o, K5s+, K9o+, Q7s+, Q9o+, J7s+, J9o+, T7s+, T9o, 96s+, 86s+, 75s+, 64s+, 54s, 98o",
   FOURBET_COLD: "QQ+, AK",
-  ISO: "77+, ATs+, AJo+, KQs, KJs",
-  BB_ISO: "99+, ATs+, AJo+, KQs",
+  // raise ép người limp (limper trong giải thường yếu)
+  ISO: "55+, A7s+, A5s-A4s, ATo+, KTs+, QTs+, JTs, T9s, KJo+, QJo",
+  ISO_EARLY: "77+, ATs+, AJo+, KJs+, QJs, KQo",
+  // limp theo có vị trí: bài chơi tốt trong pot nhiều người
+  OVERLIMP: "22-44, A2s-A6s, K6s-K9s, Q8s-Q9s, J8s-J9s, T8s, 98s, 87s, 76s, 65s, 54s",
+  // BB gặp SB limp: raise rộng (gồm cả bluff)
+  BB_ISO_VS_SB: "55+, A2s+, A8o+, A5o, K8s+, KTo+, Q9s+, QJo, J9s+, T8s+, 97s+, 86s+, 75s+, 64s+, 54s",
+  BB_ISO: "77+, A9s+, ATo+, KTs+, QJs, KQo",
   VS_3BET_JAM: "TT+, AQs+, AKo",
   VS_3BET_JAM_LATE: "99+, AJs+, AQo+",
   VS_3BET_CALL_DEEP: "77-JJ, AQs, KQs",
 };
 
 const SHOVE_TARGET = {
-  SHOVE15: { "UTG9": 7.5, "UTG": 9, "UTG+1": 10, "MP": 12, "HJ": 15, "CO": 19, "BTN": 26, "SB": 40 },
-  SHOVE10: { "UTG9": 11, "UTG": 13, "UTG+1": 14, "MP": 16, "HJ": 20, "CO": 26, "BTN": 36, "SB": 55 },
+  // % bài all-in khi chưa ai vào pot (gần Nash có ante, bàn 8)
+  SHOVE15: { "UTG9": 8, "UTG": 9, "UTG+1": 10, "MP": 12, "HJ": 15, "CO": 19, "BTN": 26, "SB": 42 },
+  SHOVE10: { "UTG9": 12, "UTG": 14, "UTG+1": 15, "MP": 17, "HJ": 21, "CO": 27, "BTN": 38, "SB": 58 },
 };
 const _cache = {};
 // Range all-in đè lên lượt raise của "op", người đè ngồi ở "pos"
@@ -1005,9 +1055,11 @@ const _shove = {};
 function shoveSet(table, pos) {
   const key = table + pos;
   if (_shove[key]) return _shove[key];
-  const base = rset(R[table][pos] || R[table].SB);
   const target = SHOVE_TARGET[table][pos] || SHOVE_TARGET[table].SB;
-  return (_shove[key] = adjust(base, (target / 100 * 1326) / combosIn(base)));
+  // lấy đúng target% bài mạnh nhất theo xếp hạng (giống bảng push/fold cân bằng có ante)
+  const out = new Set(); let n = 0;
+  for (const c of ORDER) { if (n >= target / 100 * 1326) break; out.add(c); n += comboCount(c); }
+  return (_shove[key] = out);
 }
 
 const STYLE_F = { tight: 0.65, normal: 1, loose: 1.5 };
@@ -1163,22 +1215,33 @@ function decide(st) {
       const bbCall = early ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE;
       if (hp === "BB" && E > 12 && szOf(H, op) <= 3 && rset(bbCall).has(hand)) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: rset(bbCall), label: early ? "Bài BB call được khi bị raise sớm hoặc có người call" : "Bài BB call được khi bị raise từ vị trí muộn" } },
         push(res, `Bạn ở BB, chỉ cần bỏ thêm ${fmt(szOf(H, op) - 1)}BB vào pot đã có khoảng ${fmt(potNow)}BB. Tỷ lệ pot tốt nên call được khá rộng.`));
+      const flat = rset(R.SHORT_FLAT_IP);
+      if (!inBlind && E >= 18 && !isVeryEarly(rk(st, op)) && callsB.length === 0 && flat.has(hand) && res.opts.call.ev > 0) return Object.assign(res, { act: "call", accept: ["call", "allin"], title: "CALL", sub: ctx, chart: { set: flat, label: `Bài call có vị trí khi stack 18–25BB` } },
+        push(res, `Stack ${fmt(E)}BB vẫn đủ để call có vị trí với bài chơi tốt sau flop (đôi nhỏ, bài đồng chất). Bị all-in đè từ phía sau thì thường bỏ.`));
+      const o4 = res.opts, jamEv = o4.raise.kind === "allin" ? o4.raise.ev : -9;
+      if (!(hp === "BB" && E > 12) && Math.max(jamEv, inBlind ? -9 : o4.call.ev) >= 0.5) {
+        const useJam = jamEv >= o4.call.ev || inBlind;
+        return Object.assign(res, { act: "close", closeAlt: useJam ? "allin" : "call", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc ${useJam ? "all-in" : "call"} đều được`, chart: { set: jam, label: `Bài all-in đè khi ${op} mở raise (${fmt(E)}BB)` } },
+          push(res, `${hand} ngoài bảng chuẩn, nhưng theo tính toán ${useJam ? `all-in đè lời ≈ +${fmt(Math.round(jamEv * 10) / 10)}BB (${op} bỏ ~${Math.round(o4.raise.fe * 100)}%)` : `call có vị trí lời ≈ +${fmt(Math.round(o4.call.ev * 10) / 10)}BB`}. Bàn hay bỏ trước all-in → ${useJam ? "all-in" : "call"}; ${op} chơi chặt, hay call → bỏ.`));
+      }
+      if (hp === "BB" && E > 12 && res.opts.call.ev >= 0.3) return Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc call đều được`, chart: { set: rset(bbCall), label: "Bài BB call được" } },
+        push(res, `Bạn ở BB, giá call rẻ: theo tỷ lệ call ${hand} lời nhẹ (≈ +${fmt(Math.round(res.opts.call.ev * 10) / 10)}BB) dù ngoài bảng chuẩn.`));
       return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctx, chart: { set: jam, label: `Bài all-in đè khi ${op} mở raise (${fmt(E)}BB)` } },
         push(res, `Stack hiệu dụng ${fmt(E)}BB, gặp raise thì chủ yếu là all-in hoặc bỏ. ${hand} không đủ mạnh.`));
     }
-    const tb = adjust(rset(early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), f);
+    const tb = adjust(rset(hp === "SB" && !early ? R.SB_3BET_VS_LATE : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), f);
     if (tb.has(hand)) return Object.assign(res, { act: "raise", title: `RAISE LẠI ${inBlind ? "4" : "3"}x`, sub: `${ctx}. Raise lên khoảng ${fmt(szOf(H, op) * (inBlind ? 4 : 3))}BB`, chart: { set: tb, label: `Bài raise lại khi ${op} mở raise` } },
       push(res, "Bài đủ mạnh để raise lại lấy chủ động. Nếu bị all-in đè thì thường call."));
     // raise to (trên 3BB) thì người call phải chặt hơn
     const bigOpen = szOf(H, op) > 3;
-    const callTxt = hp === "BB" ? (early || bigOpen ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : (early || bigOpen ? R.CALL_VS_EARLY : R.CALL_VS_LATE);
+    const callTxt = hp === "BB" ? (early || bigOpen ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : hp === "SB" && !early && !bigOpen ? R.SB_CALL_VS_LATE : (early || bigOpen ? R.CALL_VS_EARLY : R.CALL_VS_LATE);
     const deepIP = E > 40 && !inBlind;
     const cs = adjust(rset(deepIP ? callTxt + ", 87s, 76s, 65s" : callTxt), f);
-    if (cs.has(hand) && !(hp === "SB" && !rset(R.CALL_VS_EARLY).has(hand))) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
+    if (cs.has(hand) && !(hp === "SB" && early && !rset(R.CALL_VS_EARLY).has(hand))) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
       push(res, hp === "BB" ? "Bạn ở BB đã có sẵn 1BB trong pot, nên call được rộng." : "Bài đủ tốt để call xem flop nhưng chưa đủ để raise lại."));
     const o = res.opts, R3 = o.raise;
     if (R3.kind === "3bet") res.reason.push(`Vì sao không raise lại: raise lên ~${fmt(R3.size)}BB thì ${op} bỏ khoảng ${Math.round(R3.fe * 100)}%, trong khi cần họ bỏ ≥${Math.round(R3.feNeed * 100)}% mới có lời ngay. Còn lại ~${Math.round(R3.p4 * 100)}% họ all-in đè (bạn phải bỏ, mất ${fmt(R3.risk)}BB), và khi họ call thì ${hand} chỉ thắng ~${Math.round(R3.eqc * 100)}% vì gặp toàn bài mạnh hơn.`);
-    if (!inBlind && E > 25 && o.call.ev >= 0.15) return Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc call đều được`, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
+    if (((!inBlind && o.call.ev >= 0.15) || (hp === "BB" && o.call.ev >= 0.3)) && E > 25) return Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc call đều được`, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
       push(res, `Theo tỷ lệ, call ${hand} lời chút ít (thắng ~${Math.round(o.eq * 100)}%, sau khi trừ bất lợi còn ~${Math.round(o.eq * o.real * 100)}%, cần ${Math.round(o.need * 100)}%).`),
       push(res, `Nhưng bảng chuẩn để bỏ: ${op} cầm nhiều bài lớn hơn bạn (bị "khống chế"), và ${o.behind ? o.behind + " người phía sau còn có thể raise lại" : "sau flop rất khó chơi"}. Nếu ${op} chơi lỏng thì nghiêng call, chặt thì bỏ.`));
     return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctx, chart: { set: tb, label: `Bài raise lại khi ${op} mở raise` } },
@@ -1187,23 +1250,51 @@ function decide(st) {
 
   // ---- 5. Có người limp ----
   if (callsB.length) {
+    try { res.opts = optionsLimp(st, { limpers: callsB, hp, after }); } catch (e) {}
+    const lo = res.opts;
+    const evs = lo ? (lo.limp.check ? `Raise so với check ≈ ${lo.iso.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.iso.ev * 10) / 10)}BB (ước tính).` : `Raise ép ≈ ${lo.iso.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.iso.ev * 10) / 10)}BB, limp theo ≈ ${lo.limp.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.limp.ev * 10) / 10)}BB so với bỏ (ước tính).`) : "";
+    const ctxL = `${callsB.join(", ")} limp`;
     if (hp === "BB") {
-      const s = rset(R.BB_ISO);
-      if (s.has(hand)) return Object.assign(res, { act: "raise", title: "RAISE", sub: `${callsB.length} người limp. Raise lên khoảng ${3 + callsB.length}BB`, chart: { set: s, label: "BB raise khi có người limp" } }, push(res, "Bài mạnh, raise để lấy tiền từ người limp."));
-      return Object.assign(res, { act: "check", title: "CHECK", sub: `${callsB.length} người limp`, chart: { set: s, label: "BB raise khi có người limp" } }, push(res, "Xem flop miễn phí. Không cần raise với bài trung bình."));
+      const fromSB = callsB.length === 1 && callsB[0] === "SB";
+      const s = rset(fromSB ? R.BB_ISO_VS_SB : R.BB_ISO);
+      if (s.has(hand)) return Object.assign(res, { act: "raise", accept: ["raise", "check"], title: `RAISE ${fmt(lo ? lo.iso.size : 3 + callsB.length)}BB`, sub: ctxL, chart: { set: s, label: fromSB ? "BB raise khi SB limp" : "BB raise khi có người limp" } },
+        push(res, (fromSB ? "SB limp thường là bài trung bình/yếu: raise ép rộng (cả bài mạnh lẫn bluff có chặn bài). " : "Bài mạnh: raise lấy tiền từ người limp. ") + evs));
+      return Object.assign(res, { act: "check", title: "CHECK", sub: ctxL, chart: { set: s, label: fromSB ? "BB raise khi SB limp" : "BB raise khi có người limp" } }, push(res, "Xem flop miễn phí. " + evs));
     }
     if (H <= 15) {
       const s = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp));
-      if (s.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: `${callsB.length} người limp`, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn, all-in đè người limp: thường thắng ngay pot đang có."));
-      return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `${callsB.length} người limp`, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn thì không limp theo. Bài này nên bỏ."));
+      if (s.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: ctxL, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn, all-in đè người limp: thường thắng ngay pot đang có (người limp hiếm khi có bài mạnh)."));
+      return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctxL, chart: { set: s, label: "Bài all-in" } }, push(res, "Stack ngắn thì không limp theo. Bài này nên bỏ."));
     }
-    const s = rset(R.ISO);
-    if (s.has(hand)) return Object.assign(res, { act: "raise", title: "RAISE", sub: `${callsB.length} người limp. Raise lên khoảng ${3 + callsB.length}BB`, chart: { set: s, label: "Bài raise khi có người limp" } }, push(res, "Raise to để loại bớt người và giành chủ động."));
-    return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `${callsB.length} người limp`, chart: { set: s, label: "Bài raise khi có người limp" } }, push(res, "Không limp theo với bài trung bình. Bỏ."));
+    const lateP = ["HJ", "CO", "BTN"].includes(hp);
+    const s = rset(lateP ? R.ISO : R.ISO_EARLY);
+    if (s.has(hand)) return Object.assign(res, { act: "raise", title: `RAISE ${fmt(lo ? lo.iso.size : 3 + callsB.length)}BB`, sub: ctxL, chart: { set: s, label: "Bài raise ép khi có người limp" } }, push(res, "Raise to để loại bớt người, giành chủ động và có thể ăn ngay pot. " + evs));
+    const ol = rset(R.OVERLIMP);
+    if ((lateP || hp === "SB") && ol.has(hand) && lo && lo.limp.ev > 0) return Object.assign(res, { act: "call", accept: ["call", "raise"], title: "LIMP THEO (CALL 1BB)", sub: ctxL, chart: { set: ol, label: "Bài limp theo có vị trí" } },
+      push(res, "Đôi nhỏ / bài đồng chất nối: rẻ để xem flop trong pot nhiều người, trúng sám/sảnh/thùng thì ăn lớn. " + evs));
+    if (lo && Math.max(lo.iso.ev, lateP ? lo.limp.ev : -9) >= 0.3) { const useIso = lo.iso.ev >= lo.limp.ev || !lateP; return Object.assign(res, { act: "close", closeRaise: useIso, closeAlt: useIso ? "raise" : "call", title: "SÁT NÚT", sub: `${ctxL}: bỏ hoặc ${useIso ? "raise ép" : "limp theo"}`, chart: { set: s, label: "Bài raise ép khi có người limp" } }, push(res, `${hand} ở ranh giới bảng. ${evs}`)); }
+    return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctxL, chart: { set: s, label: "Bài raise ép khi có người limp" } }, push(res, "Không limp theo với bài trung bình ở vị trí này. " + evs));
   }
 
   // ---- 6. Chưa ai vào pot ----
   if (hp === "BB") return Object.assign(res, { act: "na", title: "THẮNG BLIND", sub: "Mọi người đều bỏ", chart: null }, push(res, "Mọi người bỏ hết thì bạn ở BB thắng blind luôn."));
+  if ((H <= 15 || hp === "SB") && hp !== "BB") { try { res.opts = optionsRFI(st, after, rset(R.OPEN[rk(st, hp)]), H <= 20 ? shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp)) : null); } catch (e) { } }
+  if (hp === "SB") {
+    // Blind vs blind: SB chơi rất rộng (raise + limp), chỉ bỏ bài rác
+    const jam = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", "SB"), raiseS = rset(R.OPEN.SB), play = rset(R.SB_PLAY);
+    const lim = res.opts && res.opts.limp ? res.opts.limp : null;
+    const evTxt = lim ? ` Limp ≈ ${lim.ev >= 0 ? "+" : ""}${fmt(Math.round(lim.ev * 10) / 10)}BB so với bỏ.` : "";
+    if (H <= 15 && jam.has(hand)) return Object.assign(res, { act: "allin", accept: ["allin"], title: "ALL-IN", sub: `Cả bàn bỏ, bạn ở SB với ${fmt(H)}BB`, chart: { set: jam, label: `Bài all-in ở SB (${H <= 12 ? "~10" : "~15"}BB)` } },
+      push(res, "SB vs BB với stack ngắn: all-in rất rộng, BB phải có bài khá mới call được."));
+    if (H > 15 && raiseS.has(hand)) return Object.assign(res, { act: "raise", accept: ["raise", "call"], title: `RAISE ${fmt(openSize(H, hp))}BB`, sub: "Cả bàn bỏ, chỉ còn BB", chart: { set: raiseS, label: "Bài raise ở SB (phần còn lại của bảng SB thì limp)" } },
+      push(res, `Bài đủ mạnh để raise ép BB. Limp cũng chấp nhận được (GTO trộn raise và limp ở SB).`));
+    if (play.has(hand) && H >= 6) return Object.assign(res, { act: "call", accept: ["call", "raise"], title: "LIMP (CALL 0,5BB)", sub: "Cả bàn bỏ, chỉ còn BB", chart: { set: play, label: "Bài SB chơi khi cả bàn bỏ (raise + limp)" } },
+      push(res, `Chỉ cần bỏ thêm 0,5BB để xem flop với pot 3BB (đã có blind + ante): giá rất rẻ. ${hand} đủ để chơi, nhưng chưa đủ mạnh để raise.${evTxt}`));
+    if (lim && lim.ev >= 0.1 && H >= 6) return Object.assign(res, { act: "close", closeRaise: false, accept: ["call"], title: "SÁT NÚT", sub: "Cả bàn bỏ: bỏ hoặc limp 0,5BB", chart: { set: play, label: "Bài SB chơi khi cả bàn bỏ (raise + limp)" } },
+      push(res, `${hand} ở ranh giới: limp 0,5BB lời rất ít (≈ +${fmt(Math.round(lim.ev * 10) / 10)}BB), bỏ cũng không sai. BB hay raise ép thì bỏ, BB thụ động thì limp.`));
+    return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: "Cả bàn bỏ, chỉ còn BB", chart: { set: play, label: "Bài SB chơi khi cả bàn bỏ (raise + limp)" } },
+      push(res, `${hand} quá yếu kể cả để limp 0,5BB: đánh trước BB cả ván sau flop, ít khi thắng.${evTxt}`));
+  }
   if (H <= 15) {
     const s = shoveSet(H <= 12 ? "SHOVE10" : "SHOVE15", rk(st, hp));
     if (s.has(hand)) return Object.assign(res, { act: "allin", title: "ALL-IN", sub: `Chưa ai vào pot, bạn có ${fmt(H)}BB`, chart: { set: s, label: `Bài all-in ở ${hp} (${H <= 12 ? "~10" : "~15"}BB)` } }, push(res, "Stack ngắn thì không raise nhỏ. All-in để ăn blind và ante, bị call vẫn có cơ hội."));
@@ -1217,6 +1308,7 @@ function decide(st) {
   }
   const widen = pressure(st) && isBig(st) && late;
   const s = widen ? adjust(rset(R.OPEN[rk(st, hp)]), 1.35) : rset(R.OPEN[rk(st, hp)]);
+  try { res.opts = optionsRFI(st, after, s, late && H <= 20 ? new Set([...rset(R.JAM_16_20)].filter(c => shoveSet("SHOVE15", rk(st, hp)).has(c))) : null); } catch (e) {}
   if (widen) res.reason.push(`Bạn là stack lớn ở ${PHASES[ph(st)].name}: mở raise rộng hơn bảng thường để ép các stack trung bình đang sợ bị loại.`);
   if (st.stacks && s.has(hand)) {
     const shortBehind = PL.slice(hi + 1).filter(p => stackOf(st, p) <= 15);
@@ -1224,6 +1316,9 @@ function decide(st) {
   }
   if (s.has(hand)) return Object.assign(res, { act: "raise", accept: (late && H >= 16 && H <= 20 && shoveSet("SHOVE15", rk(st, hp)).has(hand)) ? ["raise", "allin"] : ["raise"], title: `RAISE ${fmt(openSize(H, hp))}BB`, sub: `Chưa ai vào pot, bạn ở ${hp}`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
     push(res, (hp === "SB" ? "Ở SB chỉ còn BB phía sau và bạn phải hành động trước sau flop, nên raise to hơn một chút. " : "") + (H <= 25 ? `Mở raise ${fmt(openSize(H, hp))}BB. Với ${fmt(H)}BB, nếu bị all-in đè thì chỉ call với bài khá mạnh (từ 88+, AQ+).` : `Mở raise ${fmt(openSize(H, hp))}BB để ăn blind và ante.`)));
+  if (res.opts && res.opts.raise && res.opts.raise.ev >= 0.15 && !(H <= 20 && late))
+    return Object.assign(res, { act: "close", closeRaise: true, title: "SÁT NÚT", sub: `Chưa ai vào pot, bạn ở ${hp}: bỏ hoặc raise ${fmt(openSize(H, hp))}BB`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
+      push(res, `${hand} nằm ngoài bảng mở raise chuẩn (bảng của app khá chặt), nhưng tính theo tỷ lệ mọi người bỏ và tỷ lệ thắng khi bị call thì raise lời nhẹ (≈ +${String(Math.round(res.opts.raise.ev * 10) / 10).replace(".", ",")}BB). Bàn chơi chặt, hay bỏ bài → raise; bàn hay call/3bet → bỏ.`));
   return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `Chưa ai vào pot, bạn ở ${hp}`, chart: { set: s, label: `Bài mở raise ở ${hp}` } },
     push(res, `${hand} không có trong bảng mở raise ở ${hp}. Phía sau còn ${PL.length - 1 - hi} người, dễ gặp bài mạnh hơn.`));
 }
@@ -1254,7 +1349,7 @@ function optionsVsOpen(st, o) {
   const vPct = combosIn(vSet) / 1326;
   const eq = eqVsSet(st, vSet, 10000);
   const ip = !inBlind || (hp === "BB" && op === "SB");
-  let r = realize(hand, ip) - 0.03 * behind - 0.05 * nCallers - Math.max(0, 0.4 - eq);
+  let r = realize(hand, ip) - 0.03 * behind - 0.05 * nCallers - Math.max(0, 0.4 - eq) - (hp === "SB" ? 0.1 : 0); // SB: đánh trước cả ván, BB phía sau còn có thể raise ép
   r = Math.max(0.5, r);
   const callAmt = Math.max(0, sz - heroIn);
   const need = callAmt / (potNow + callAmt);
@@ -1286,6 +1381,133 @@ function optionsVsOpen(st, o) {
     opts.raise = { kind: "3bet", size: T, risk, fe, p4, eqc, evRough: ev, strong, feNeed: risk / (risk + potNow) };
   }
   return opts;
+}
+
+
+// ---- EV khi chưa ai vào pot: mở raise nhỏ hoặc all-in, so với bỏ (0) ----
+// bài "yếu nhất" của một bảng = bài có tỷ lệ thắng thấp nhất trước range call (dùng để hiệu chỉnh EV về 0 ở ranh giới bảng)
+const _minEqCache = {};
+function minEqIn(st, set, callSet) {
+  const key = [...set].sort().join(",") + "|" + [...callSet].sort().join(",");
+  if (_minEqCache[key] !== undefined) return _minEqCache[key];
+  let m = 1;
+  for (const c of set) { const e = eqVsSet(Object.assign({}, st, { hand: c, heroCards: null }), callSet, 700); if (e < m) m = e; }
+  return (_minEqCache[key] = m);
+}
+// EV thấp nhất trong một bảng (tính theo từng loại bài, có cả khả năng "thu" equity riêng của bài đồng chất / khác chất)
+const _minEvCache = {};
+function minEvIn(st, set, callSet, fn, tag) {
+  const key = tag + "|" + [...set].sort().join(",") + "|" + [...callSet].sort().join(",");
+  if (_minEvCache[key] !== undefined) return _minEvCache[key];
+  let m = Infinity;
+  for (const c of set) { const e = eqVsSet(Object.assign({}, st, { hand: c, heroCards: null }), callSet, 700); const v = fn(e, c); if (v < m) m = v; }
+  return (_minEvCache[key] = m);
+}
+function optionsRFI(st, after, openSet, jamSet) {
+  const hp = st.hero, hand = st.hand, H = st.stack;
+  const PL = posList(st.max || 8);
+  const early = ["UTG", "UTG+1", "UTG+2", "MP"].includes(hp);
+  const dead = 1.5 + 1; // SB + BB + ante
+  const Rs = openSize(H, hp), heroIn = hp === "SB" ? 0.5 : 0;
+  const tot = 1326;
+  const pctOf = set => combosIn(set) / tot;
+  const ALLS = rset(allClasses().join(", "));
+  // phản ứng của từng người phía sau trước lượt raise nhỏ
+  let pFoldAll = 1, p3any = 0, callSets = [], threeSets = [];
+  for (const p of after) {
+    const t3 = rset(p === "BB" || p === "SB" ? (early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE) : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE);
+    const cl = rset(p === "BB" ? (early ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : early ? R.CALL_VS_EARLY : R.CALL_VS_LATE);
+    // tần suất thủ thực tế (có ante, BB được giá tốt nên thủ rộng hơn bảng call chặt của app)
+    const p3 = pctOf(t3), pc = p === "BB" ? Math.max(pctOf(cl), early ? 0.32 : 0.45) : p === "SB" ? Math.max(pctOf(cl) * 0.5, early ? 0.03 : 0.08) : Math.max(pctOf(cl), early ? 0.05 : 0.08);
+    p3any += pFoldAll * p3; // xác suất người này là người đầu tiên 3bet
+    callSets.push({ p, set: cl, w: pFoldAll * (1 - p3) * pc });
+    threeSets.push(t3);
+    pFoldAll *= Math.max(0, 1 - p3 - pc);
+  }
+  const pCall = Math.max(0, 1 - pFoldAll - p3any);
+  const mainCall = callSets.sort((a, b) => b.w - a.w)[0];
+  const eqc = mainCall ? eqVsSet(st, mainCall.set, 5000) : 0.5;
+  const ipVsCaller = mainCall ? !["SB", "BB"].includes(hp) || (hp === "SB" && false) : true;
+  const r = Math.max(0.45, realize(hand, mainCall && ["SB", "BB"].includes(mainCall.p) ? hp !== "SB" : false) - Math.max(0, 0.45 - eqc) * 1.5);
+  const strong = rset(R.FOURBET_COLD).has(hand);
+  const E = Math.min(H, 100);
+  const eq3 = strong ? eqVsSet(st, new Set([...(threeSets[threeSets.length - 1] || rset("QQ+, AK")), ...rset("A5s-A2s, KQs, JJ, TT")]), 4000) : 0; // range 3bet thực tế có cả bluff
+  const ev3 = strong ? eq3 * (2 * E + dead) - (E - heroIn) : -(Rs - heroIn);
+  const evOf = (eqc_, strong_, eq3_) => {
+    const r_ = Math.max(0.45, realize(hand_, mainCall && ["SB", "BB"].includes(mainCall.p) ? hp !== "SB" : false) - Math.max(0, 0.45 - eqc_) * 1.5);
+    const ev3_ = strong_ ? Math.max(-(Rs - heroIn), eq3_ * (2 * E + dead) - (E - heroIn)) : -(Rs - heroIn); // bị 3bet: bài mạnh chọn all-in hoặc bỏ, cái nào lời hơn
+    return pFoldAll * dead + pCall * (eqc_ * r_ * (2 * Rs + dead - 1) - (Rs - heroIn)) + p3any * ev3_;
+  };
+  let hand_ = hand;
+  let evRaise = evOf(eqc, strong, eq3);
+  // Hiệu chỉnh theo bảng mở raise chuẩn: bài yếu nhất còn trong bảng ≈ hòa vốn (mô hình đơn giản bỏ qua nhiều bất lợi sau flop)
+  let calib = 0;
+  if (openSet && openSet.size && mainCall) {
+    let m = null; for (let i = ORDER.length - 1; i >= 0; i--) if (openSet.has(ORDER[i])) { m = ORDER[i]; break; }
+    if (m) { calib = minEvIn(st, openSet, mainCall.set, (e, c) => { hand_ = c; const v = evOf(e, false, 0.4); hand_ = hand; return v; }, "R" + hp + Rs + JSON.stringify([pFoldAll, pCall, p3any])); evRaise -= calib; }
+  }
+  // all-in: mỗi người phía sau call với phần bài mạnh nhất (stack càng ngắn họ call càng rộng)
+  const cf = E <= 10 ? 0.16 : E <= 15 ? 0.12 : E <= 25 ? 0.09 : 0.06;
+  let pF = 1, callJ = [];
+  for (const p of after) { const f = p === "BB" ? Math.min(0.35, cf * 1.6) : cf; callJ.push({ p, w: pF * f, f }); pF *= 1 - f; }
+  const topSet = f => { const out = new Set(); let n = 0; for (const c of ORDER) { if (n >= f * tot) break; out.add(c); n += comboCount(c); } return out; };
+  const mj = callJ.sort((a, b) => b.w - a.w)[0];
+  const eqj = mj ? eqVsSet(st, topSet(mj.f), 5000) : 0.5;
+  const jamEv = e => pF * dead + (1 - pF) * (e * (2 * E + dead - 1) - (E - heroIn));
+  let evJam = jamEv(eqj), calibJ = 0;
+  if (jamSet && jamSet.size && mj) {
+    let m = null; for (let i = ORDER.length - 1; i >= 0; i--) if (jamSet.has(ORDER[i])) { m = ORDER[i]; break; }
+    if (m) { calibJ = jamEv(minEqIn(st, jamSet, topSet(mj.f))); evJam -= calibJ; }
+  }
+  // SB limp (call thêm 0,5BB): BB raise ép ~30% (bạn thường bỏ, mất 0,5), còn lại BB check → xem flop pot 3BB
+  let limp = null;
+  if (hp === "SB") {
+    const pIso = 0.3;
+    const allSet = rset(allClasses().join(", "));
+    const isoSet = topSet(0.3);
+    const chk = new Set([...allSet].filter(c => !isoSet.has(c)));
+    const limpEv = (e, h) => (1 - pIso) * (e * Math.max(0.45, realize(h || hand, false) - Math.max(0, 0.45 - e)) * 3 - 0.5) - pIso * 0.5;
+    const eqL = eqVsSet(st, chk, 4000);
+    let evL = limpEv(eqL), calibL = 0;
+    const playSet = rset(R.SB_PLAY);
+    const limpOnly = new Set([...playSet].filter(c => !rset(R.OPEN.SB).has(c)));
+    calibL = minEvIn(st, limpOnly, chk, limpEv, "L"); evL -= calibL;
+    limp = { ev: evL, eqc: eqL, pIso, calib: calibL };
+  }
+  return { kind: "rfi", R: Rs, E, fold: { ev: 0 }, limp,
+    raise: { size: Rs, pf: pFoldAll, pc: pCall, p3: p3any, eqc, ev: evRaise, calib, caller: mainCall && mainCall.p },
+    allin: { size: E, pf: pF, eqc: eqj, ev: evJam, calib: calibJ, caller: mj && mj.p } };
+}
+
+
+// ---- EV khi có người limp: raise ép / limp theo / bỏ (hoặc BB check) ----
+function optionsLimp(st, o) {
+  const { limpers, hp, after } = o, n = limpers.length, hand = st.hand;
+  const dead = n * 1 + 1.5 + 1; // tiền limp + blind + ante
+  const limpRange = rset("22-TT, A2s-AJs, A2o-ATo, K5s+, K9o+, Q7s+, Q9o+, J7s+, J9o+, T7s+, T9o, 96s+, 98o, 85s+, 87o, 75s+, 64s+, 54s");
+  const fromSB = n === 1 && limpers[0] === "SB" && hp === "BB";
+  const size = hp === "BB" ? (fromSB ? 3 : 3 + n) : 3 + n;
+  const heroIn = hp === "BB" ? 1 : hp === "SB" ? 0.5 : 0;
+  const pCallEach = fromSB ? 0.55 : 0.5;
+  const pf = Math.pow(1 - pCallEach, n) * Math.pow(0.93, after.length);
+  const ip = hp === "BB" ? fromSB : hp !== "SB";
+  const isoRaw = (e, h) => { const r = Math.max(0.45, realize(h, ip) - Math.max(0, 0.45 - e) * 1.5); return pf * dead + (1 - pf) * (e * r * (dead + size * 2 - 1) - (size - heroIn)); };
+  const limpRaw = (e, h) => { const r = Math.max(0.4, realize(h, ip) - 0.05 * n - Math.max(0, 0.45 - e) * 1.5); const pot = dead + (hp === "BB" ? 0 : 1 - heroIn); return e * r * pot * (hp === "BB" ? 1 : 0.85) - (hp === "BB" ? 0 : 1 - heroIn); };
+  const eqc = eqVsSet(st, limpRange, 4000);
+  const lateP = ["HJ", "CO", "BTN"].includes(hp);
+  const isoSet = rset(hp === "BB" ? (fromSB ? R.BB_ISO_VS_SB : R.BB_ISO) : lateP ? R.ISO : R.ISO_EARLY);
+  const tag = "LI" + hp + n + after.length;
+  let isoEv, limpEv;
+  if (hp === "BB") {
+    // BB: mốc là check (0); raise so với check, hiệu chỉnh để bài yếu nhất trong bảng raise ≈ 0
+    const d = (e, h) => isoRaw(e, h) - limpRaw(e, h);
+    isoEv = d(eqc, hand) - minEvIn(st, isoSet, limpRange, d, tag + "d" + fromSB);
+    limpEv = 0;
+  } else {
+    isoEv = isoRaw(eqc, hand) - minEvIn(st, isoSet, limpRange, isoRaw, tag + "i");
+    limpEv = limpRaw(eqc, hand) - minEvIn(st, rset(R.OVERLIMP), limpRange, limpRaw, tag + "l");
+  }
+  return { kind: "limp", n, iso: { size, pf, eqc, ev: isoEv }, limp: { ev: limpEv, eq: eqc, check: hp === "BB" } };
 }
 
 function push(res, line) { res.reason.push(line); return {}; }
@@ -1336,7 +1558,7 @@ function autoPhase(total, left, itm, tableSize) {
 function grade(res, ans, facingShove) {
   let a = ans;
   if (facingShove && a === "allin") a = "call";
-  if (res.act === "close") return a === "call" || a === "fold" ? "alt" : "no";
+  if (res.act === "close") return a === "call" || a === "fold" || (res.closeRaise && a === "raise") || (res.closeAlt && a === res.closeAlt) ? "alt" : "no";
   if (res.act === "check") return a === "call" || a === "fold" ? "alt" : "no";
   if (a === res.act) return "ok";
   if (res.accept && res.accept.includes(a)) return "alt";
@@ -1592,21 +1814,36 @@ function postflop(inp) {
     const need = bet / (pot + 2 * bet);
     res.need = need; res.toCall = bet;
     say(`Call ${B(bet)} vào pot ${B(pot + bet)}: cần thắng ≥ ${P(need)}.${river ? "" : ` Sau khi trừ bất lợi ${ip ? "" : "đánh trước, "}còn bài chưa ra: ~${P(eqR)}.`}`);
-    const raiseTo = Math.round(bet * 3 * 10) / 10;
-    const jam = stack > 0 && (raiseTo >= stack * 0.45 || stack <= pot + bet);
-    if (eq >= raiseEq) {
-      Object.assign(res, jam ? { act: "allin", title: "ALL-IN", sub: `${street}: bài rất mạnh, đẩy hết ${B(stack)}` } : { act: "raise", title: `RAISE ~${B(raiseTo)}`, sub: `${street}: bài mạnh, raise lấy giá trị` });
-      say(jam ? "Stack còn ít so với pot: all-in luôn, đối thủ call bằng bài yếu hơn nhiều." : `Thắng ${P(eq)}: raise lên khoảng 3 lần mức bet để lấy thêm chip từ bài yếu hơn.`);
-    } else if (eqR >= need + 0.03 || (river && eq >= need + 0.02)) {
+    const raiseTo0 = Math.round(bet * 3 * 10) / 10;
+    const jam = stack > 0 && (raiseTo0 >= stack * 0.45 || stack <= pot + bet);
+    const raiseTo = jam ? stack : raiseTo0;
+    const strong = eq >= raiseEq;
+    // EV (so với bỏ = 0): CALL = phần pot thu được − tiền call; RAISE = họ bỏ × pot + khi họ theo: tỷ lệ thắng vs bài họ theo
+    const evCall = (river ? eq : eqR) * (pot + 2 * bet) - bet;
+    const fR = Math.max(0.2, (raiseTo - bet) / (pot + 2 * bet));
+    const fsR = pfFoldStats(list, board, fR);
+    const capR = Math.min(0.8, fR / (1 + fR) + (river ? 0.05 : 0.08)); // không giả định người đã bet sẽ bỏ nhiều trước raise
+    const feR = Math.min(fsR.fold, capR) * (nOpp > 1 ? 0.7 : 1); // người đã bet ít khi bỏ hết; nhiều người thì khó ép
+    const ecR = simulate(hero, board, [fsR.cont], 2500, pfRng(991 + hero[0] + Math.round(fR * 100))).equity || 0;
+    const RrR = river || jam ? 1 : 0.9;
+    const evRaise = feR * (pot + bet) + (1 - feR) * (ecR * RrR * (pot + bet + raiseTo + Math.min(raiseTo, stack)) - raiseTo);
+    res.evCall = evCall; res.evRaise = evRaise; res.raiseTo = raiseTo; res.feR = feR; res.ecR = ecR;
+    const m = 0.03 * (pot + bet);
+    if (evRaise > Math.max(evCall, 0) + (strong ? m : 0.1 * (pot + bet)) && (strong || evRaise > 0)) {
+      const bluff = !strong;
+      Object.assign(res, jam ? { act: "allin", title: "ALL-IN", sub: `${street}: ${bluff ? "đẩy ép (bán-bluff)" : "bài rất mạnh"}, ${B(stack)}` } : { act: "raise", title: `RAISE ~${B(raiseTo)}`, sub: `${street}: ${bluff ? (draws.length ? "raise bán-bluff với draw" : "raise bluff") : "raise lấy giá trị"}` });
+      say(bluff ? `Raise lên ${B(raiseTo)}: đối thủ bỏ khoảng ${P(feR)}, bạn ăn ngay ${B(pot + bet)}; nếu bị call vẫn thắng ~${P(ecR)}${draws.length ? " (còn draw)" : ""}.` : `Thắng ${P(eq)}: raise để lấy thêm chip từ bài yếu hơn.`);
+    } else if (evCall > m * 0.5) {
       Object.assign(res, { act: "call", title: "CALL", sub: `${street}: đủ tỷ lệ để call` });
       say(`${P(river ? eq : eqR)} > ${P(need)} cần có: call có lời.`);
-    } else if (eqR >= need - 0.03 || (!river && strongDraw && stack > (pot + bet) * 2 && eq >= need - 0.07)) {
+    } else if (evCall > -m || (!river && strongDraw && stack > (pot + bet) * 2 && eq >= need - 0.07)) {
       Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${street}: call hoặc bỏ đều được` });
       say(strongDraw && eqR < need ? `Thiếu tỷ lệ một chút, nhưng nếu trúng ${draws.join("/")} bạn có thể ăn thêm chip (implied odds) vì stack còn sâu.` : "Tỷ lệ gần hòa vốn. Đối thủ hay bluff thì call, chơi chặt thì bỏ.");
     } else {
       Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: `${street}: không đủ tỷ lệ` });
       say(`Chỉ thắng ${P(river ? eq : eqR)}, cần ${P(need)}: call là lỗ, bỏ bài.`);
     }
+    say(`So lời/lỗ: bỏ 0 · call ≈ ${evCall >= 0 ? "+" : ""}${B(evCall)} · raise ${B(raiseTo)} ≈ ${evRaise >= 0 ? "+" : ""}${B(evRaise)}.`);
   } else {
     res.need = 0;
     const spr = stack / pot;
@@ -1775,6 +2012,8 @@ function renderKB() {
       <li><b>Bàn chung kết</b>: mỗi bậc thưởng tăng nhiều, ICM mạnh nhất.</li></ul>`),
     K("12. Sai lầm hay gặp", `
       <ul><li>Limp (chỉ bỏ 1BB) khi chưa ai vào pot ở vị trí không phải SB.</li>
+      <li>Bỏ quá nhiều ở SB khi cả bàn đã bỏ: chỉ cần thêm 0,5BB để xem flop với pot 3BB, GTO có ante chơi ~80% bài ở SB (raise bài mạnh, limp phần lớn còn lại).</li>
+      <li>BB thủ quá chặt: có ante, BB nhận giá rất tốt, nên thủ ~35% bài trước vị trí sớm và ~60% trước BTN.</li>
       <li>Call raise với bài bị khống chế (AJo, KQo, KJo) trước người mở raise ở vị trí sớm.</li>
       <li>Raise rồi bỏ khi stack ≤ 15BB (nên all-in hoặc bỏ ngay).</li>
       <li>Call all-in chỉ vì "bài đẹp" mà không tính tỷ lệ cần và ICM.</li>
@@ -2268,7 +2507,10 @@ function renderTable(el, s, interactive, onTap) {
       b.classList.add("hero");
       const h = s.handLabel || handStr() || "?";
       const hb = handMode ? hdSeatBadge(p) : null;
-      b.innerHTML = `<div class="chip">${p}<small>BẠN</small></div><div class="badge">${hb ? hb.label + " · " + h : h + " · " + s.stack + "BB"}</div>`;
+      if (handMode && !handStr()) b.classList.add("need");
+      const hcs = handMode ? (pfHero() || []) : (s.cards || []);
+      const holeH = `<div class="hole">${hcs.length === 2 ? hcs.map(c => cardHTML(c)).join("") : '<span class="cb empty"></span><span class="cb empty"></span>'}</div>`;
+      b.innerHTML = `${holeH}<div class="chip">${p}<small>BẠN</small></div><div class="badge">${handMode && !handStr() ? "Chạm để chọn bài" : hb ? hb.label + " · " + h : h + " · " + s.stack + "BB"}</div>`;
       if (interactive) { b.onclick = () => onTap(p); b.setAttribute("aria-label", `Bạn ở ${p}, ${s.stack}BB. Chạm để đổi vị trí hoặc stack`); } else b.disabled = true;
     } else {
       let a = actOf(s, p);
@@ -2283,7 +2525,9 @@ function renderTable(el, s, interactive, onTap) {
       if (sk && sk <= 15) b.classList.add("short");
       const hb = handMode ? hdSeatBadge(p) : null;
       if (hb) { b.className = "seat a-" + (hb.off ? "fold" : hb.a === "bet" ? "raise" : hb.a === "check" ? "call" : hb.a); if (hb.off) b.classList.add("off"); label = hb.label; }
-      b.innerHTML = `<div class="chip">${p}${sk ? `<small>${sk}BB</small>` : ""}</div><div class="badge">${label}</div>`;
+      const inHand = hb ? !hb.off && hb.label !== "—" : a !== "fold";
+      const holeO = inHand ? '<div class="hole"><span class="cb"></span><span class="cb"></span></div>' : "";
+      b.innerHTML = `${holeO}<div class="chip">${p}${sk ? `<small>${sk}BB</small>` : ""}</div><div class="badge">${label}</div>`;
       b.setAttribute("aria-label", `${p}: ${label}`);
       if (interactive) b.onclick = () => onTap(p); else b.disabled = true;
     }
@@ -2324,8 +2568,63 @@ function cycle(p) {
 }
 
 // ---------- bảng nhập cho từng ghế ----------
-function closeSheet() { document.getElementById("sheet").hidden = true; document.body.classList.remove("sheet-open"); }
+let SHEET_RESTORE = null;
+function sheetReset() { if (SHEET_RESTORE) { const f = SHEET_RESTORE; SHEET_RESTORE = null; f(); } }
+function closeSheet() { sheetReset(); document.getElementById("sheet").hidden = true; document.body.classList.remove("sheet-open"); update(); }
+// mở một khung (hành động từng vị trí, kiểu chơi đối thủ) thành bảng nổi
+function openPanelSheet(id, title) {
+  sheetReset();
+  const sh = document.getElementById("sheet"), card = document.getElementById("sheet-card");
+  const pn = document.getElementById(id), home = pn.parentNode, next = pn.nextSibling;
+  card.onclick = null;
+  card.innerHTML = `<div class="sh-head"><b>${title}</b><span></span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>`;
+  card.appendChild(pn); pn.classList.add("in-sheet");
+  const ok = document.createElement("button"); ok.className = "btn primary"; ok.id = "sh-ok"; ok.textContent = "Xong"; card.appendChild(ok);
+  document.getElementById("sh-x").onclick = closeSheet; ok.onclick = closeSheet;
+  SHEET_RESTORE = () => { pn.classList.remove("in-sheet"); home.insertBefore(pn, next); };
+  sh.hidden = false; document.body.classList.add("sheet-open");
+}
+function renderQuick() {
+  const a = document.getElementById("q-acts-s"), b = document.getElementById("q-style-s"); if (!a) return;
+  const L = posList(st.max).filter(p => p !== st.hero);
+  const lab = { raise: "raise", allin: "all-in", call: "call" };
+  const xs = L.filter(p => ["raise", "allin", "call"].includes(actOf(st, p))).map(p => `${p} ${actOf(st, p) === "raise" && st.sizes[p] ? "raise " + bbTxt(st.sizes[p]) : lab[actOf(st, p)]}`);
+  a.textContent = xs.length ? xs.join(" · ") : "Mọi người bỏ bài";
+  b.textContent = { tight: "Chặt", normal: "Bình thường", loose: "Lỏng" }[st.style] || "Bình thường";
+}
+// ---- chọn 2 lá bài của bạn (đúng chất) ----
+function heroExact() {
+  const h = handStr(); if (!h) return (st.hc || []).slice(0, 1);
+  const hc = pfHero(); return hc || [];
+}
+function syncHeroHand() {
+  const hc = (st.hc || []).slice(0, 2);
+  if (hc.length === 2) {
+    const [a, b] = (hc[0] >> 2) >= (hc[1] >> 2) ? hc : [hc[1], hc[0]];
+    st.r1 = RANKS[a >> 2]; st.r2 = RANKS[b >> 2]; st.suited = (a & 3) === (b & 3) && a >> 2 !== b >> 2;
+    PF.s1 = a & 3; PF.s2 = b & 3;
+  } else { st.r1 = hc.length ? RANKS[hc[0] >> 2] : null; st.r2 = null; }
+  saveState(); renderHeroCards(); update();
+}
+function pickHeroCard(c) {
+  let hc = (st.hc || []).slice();
+  const h = handStr(); if (h && hc.length < 2) hc = pfHero() || [];
+  const i = hc.indexOf(c);
+  if (i >= 0) hc.splice(i, 1); else if (hc.length >= 2) hc = [c]; else hc.push(c);
+  st.hc = hc; syncHeroHand();
+}
+function renderHeroCards() {
+  const slots = document.getElementById("hc-slots"), grid = document.getElementById("hc-grid"); if (!slots) return;
+  if (handStr()) st.hc = pfHero() || [];
+  const hc = st.hc || [], board = new Set(PF.board);
+  slots.innerHTML = [0, 1].map(i => hc[i] !== undefined ? `<span data-hi="${i}">${cardHTML(hc[i])}</span>` : '<span class="slot"></span>').join("");
+  grid.innerHTML = PF_SUITS.map(su => [...RANKS].reverse().map(r => { const c = RANKS.indexOf(r) * 4 + su, on = hc.includes(c); return `<button type="button" data-c="${c}" class="${SCLS[su]}" aria-pressed="${on}" ${!on && board.has(c) ? "disabled" : ""} aria-label="${r}${SSYM[su]}">${RL(r)}${SSYM[su]}</button>`; }).join("")).join("");
+  const h = handStr(), hint = document.getElementById("hc-hint");
+  if (hint) hint.textContent = h ? "· " + h.replace("T", "10") : "· chưa chọn";
+}
+
 function openSheet(p) {
+  sheetReset();
   if (HD.street > 0 && document.body.classList.contains("mode-look")) return openPostSheet(p);
   const sh = document.getElementById("sheet"), card = document.getElementById("sheet-card");
   const hero = p === st.hero;
@@ -2341,15 +2640,23 @@ function openSheet(p) {
   const defSize = st.sizes[p] || (raisedBefore || after ? 6 : (p === "SB" ? 3 : 2.2));
   card.innerHTML = `
     <div class="sh-head"><b>${hero ? "Bạn · " + p : p}</b><span>${hero ? "Hành động, vị trí và stack của bạn" : after ? "Ghế này hành động sau bạn: chọn Call nếu họ theo lượt raise của bạn (dùng cho phần sau flop), Raise lại / All-in nếu họ đè lên bạn" : "Ghế này hành động trước bạn"}</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
-    ${hero ? `<div class="lbl">Hành động</div>
-    <div class="sh-acts" id="sh-my-ab">${[["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]].map(([v, l]) => `<button data-my="${v}" class="a-${v}" aria-pressed="${MY.a === v}">${l}</button>`).join("")}</div>
-    <div class="my-res" id="sh-my-res"></div>
-    <div class="lbl">Vị trí của bạn</div><div class="chips sh-pos">${TP().map(q => `<button data-p="${q}" aria-pressed="${q === st.hero}">${q}</button>`).join("")}</div>` : `
-    <div class="lbl">Hành động</div>
-    <div class="sh-acts">${acts.map(([v, l]) => `<button data-a="${v}" class="a-${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div>
-    <div class="sh-size" id="sh-size" ${cur === "raise" ? "" : "hidden"}><label for="sh-size-in">Raise lên (BB)</label><input id="sh-size-in" type="number" inputmode="decimal" min="1" step="0.1" value="${defSize}"><div class="chips">${(raisedBefore || after ? [5, 6, 7, 8, 10, 12] : [2, 2.2, 2.5, 3, 4, 5]).map(v => `<button data-s="${v}">${String(v).replace(".", ",")}</button>`).join("")}</div></div>`}
+    ${hero ? `<div class="row" style="justify-content:space-between;align-items:center"><div class="lbl" style="margin:0">Bàn</div><div class="seg" id="sh-tmax"><button data-v="8" aria-pressed="${st.max === 8}">Bàn 8 người</button><button data-v="9" aria-pressed="${st.max === 9}">Bàn 9 người</button></div></div>
+    <div class="lbl">Vị trí của bạn</div><div class="chips sh-pos">${TP().map(q => `<button data-p="${q}" aria-pressed="${q === st.hero}">${q}</button>`).join("")}</div>
     <div class="lbl">Stack (BB)</div>
     <div class="sh-stack"><input id="sh-stack-in" type="number" inputmode="decimal" min="1" step="0.5" value="${stack}" aria-label="Stack theo BB"><div class="chips">${quick.map(v => `<button data-k="${v}" aria-pressed="${v === stack}">${v}</button>`).join("")}</div></div>
+    <div class="lbl">Bài của bạn <span class="foot" id="hc-hint"></span></div>
+    <div class="hq-row"><div class="hc-slots" id="hc-slots"></div><div class="seg" id="hq-suit"><button data-v="o" aria-pressed="${!st.suited}">Khác chất (o)</button><button data-v="s" aria-pressed="${!!st.suited}">Đồng chất (s)</button></div></div>
+    <div class="hq-ranks" id="hq-ranks">${"AKQJT98765432".split("").map(r => `<button data-r="${r}">${RL(r)}</button>`).join("")}</div>
+    <div class="foot">Chọn nhanh: chạm 2 hạng bài (đôi thì chạm 1 hạng 2 lần), rồi chọn khác chất / đồng chất.</div>
+    <details class="hq-exact"><summary>Chọn đúng chất từng lá (cần cho flop, turn, river)</summary><div class="pf-grid hc-grid" id="hc-grid"></div></details>
+    <div class="lbl">Hành động</div>
+    <div class="sh-acts" id="sh-my-ab">${[["fold", "Fold"], ["call", raisedBefore ? "Call" : "Limp"], ["raise", raisedBefore ? "Raise lại" : "Raise"], ["allin", "All-in"]].map(([v, l]) => `<button data-my="${v}" class="a-${v}" aria-pressed="${MY.a === v}">${l}</button>`).join("")}</div>
+    <div class="my-res" id="sh-my-res"></div>` : `
+    <div class="lbl">Hành động</div>
+    <div class="sh-acts">${acts.map(([v, l]) => `<button data-a="${v}" class="a-${v}" aria-pressed="${cur === v}">${l}</button>`).join("")}</div>
+    <div class="sh-size" id="sh-size" ${cur === "raise" ? "" : "hidden"}><label for="sh-size-in">Raise lên (BB)</label><input id="sh-size-in" type="number" inputmode="decimal" min="1" step="0.1" value="${defSize}"><div class="chips">${(raisedBefore || after ? [5, 6, 7, 8, 10, 12] : [2, 2.2, 2.5, 3, 4, 5]).map(v => `<button data-s="${v}">${String(v).replace(".", ",")}</button>`).join("")}</div></div>
+    <div class="lbl">Stack (BB)</div>
+    <div class="sh-stack"><input id="sh-stack-in" type="number" inputmode="decimal" min="1" step="0.5" value="${stack}" aria-label="Stack theo BB"><div class="chips">${quick.map(v => `<button data-k="${v}" aria-pressed="${v === stack}">${v}</button>`).join("")}</div></div>`}
     <button class="btn primary" id="sh-ok">Xong</button>`;
   sh.hidden = false; document.body.classList.add("sheet-open");
   const setStack = v => { v = Math.min(999, Math.max(0.5, v)); if (hero) st.stack = v; else st.stacks[p] = v; saveState(); card.querySelectorAll(".sh-stack .chips button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.k === v)); };
@@ -2374,6 +2681,33 @@ function openSheet(p) {
     update();
   });
   card.querySelectorAll("#sh-my-ab button").forEach(b => b.onclick = () => myAnswer(b.dataset.my));
+  if (hero) {
+    renderHeroCards();
+    let hqFirst = null;
+    const hqDraw = () => {
+      const h = handStr();
+      card.querySelectorAll("#hq-ranks button").forEach(b => b.classList.toggle("sel", hqFirst ? b.dataset.r === hqFirst : !!h && (b.dataset.r === st.r1 || b.dataset.r === st.r2)));
+      card.querySelectorAll("#hq-suit button").forEach(b => { b.setAttribute("aria-pressed", (b.dataset.v === "s") === !!st.suited); b.disabled = !!h && h.length === 2; });
+    };
+    card.querySelector("#hq-ranks").onclick = e => {
+      const t = e.target.closest("button"); if (!t) return;
+      if (!hqFirst) { hqFirst = t.dataset.r; hqDraw(); return; }
+      const r1 = hqFirst, r2 = t.dataset.r; hqFirst = null;
+      st.r1 = r1; st.r2 = r2; if (r1 === r2) st.suited = false;
+      st.hc = []; PF.key = ""; // bỏ lá cụ thể cũ, app tự chọn chất mặc định
+      PF.s1 = 3; PF.s2 = st.suited ? 3 : 2;
+      saveState(); renderHeroCards(); hqDraw(); update();
+    };
+    card.querySelectorAll("#hq-suit button").forEach(b => b.onclick = () => {
+      st.suited = b.dataset.v === "s";
+      if (handStr()) { PF.s2 = st.suited ? PF.s1 : (PF.s1 + 1) % 4; st.hc = []; }
+      saveState(); renderHeroCards(); hqDraw(); update();
+    });
+    hqDraw();
+    card.querySelector("#hc-grid").onclick = e => { const t = e.target.closest("button"); if (!t || t.disabled) return; pickHeroCard(+t.dataset.c); };
+    card.querySelector("#hc-slots").onclick = e => { const t = e.target.closest("[data-hi]"); if (!t) return; st.hc = (st.hc || []).filter((_, i) => i !== +t.dataset.hi); syncHeroHand(); };
+    card.querySelectorAll("#sh-tmax button").forEach(b => b.onclick = () => { st.max = +b.dataset.v; if (!TP().includes(st.hero)) st.hero = "BTN"; st.acts = {}; st.sizes = {}; saveState(); renderPhase(); renderStacks(true); update(); openSheet(st.hero); });
+  }
   if (hero) renderMyAct();
   document.getElementById("sh-x").onclick = closeSheet;
   document.getElementById("sh-ok").onclick = closeSheet;
@@ -2433,6 +2767,37 @@ function renderOpts(r) {
   const best = (r.act === "allin" || r.act === "raise" ? "raise" : r.act === "close" ? "call fold" : r.act).split(" ");
   const B = k => best.includes(k) ? " best" : "";
   const row = (k, name, desc, ev) => `<div class="orow${B(k)}"><div class="on">${name}</div><div class="od">${desc}</div>${ev}</div>`;
+  if (o.kind === "limp") {
+    const bestK = r.act === "raise" ? "iso" : r.act === "call" ? "limp" : r.act === "check" ? "check" : "fold";
+    const B3 = k => (r.act === "close" ? k === "fold" || k === (r.closeAlt === "raise" ? "iso" : "limp") : k === bestK) ? " best" : "";
+    const rowK = (k, name, desc, ev) => `<div class="orow${B3(k)}"><div class="on">${name}</div><div class="od">${desc}</div>${ev}</div>`;
+    const I = o.iso, Lm = o.limp;
+    el.innerHTML = `<div class="ohead">${o.n} người limp. Lời/lỗ so với ${Lm.check ? "check (mốc 0)" : "bỏ (0)"}, đã hiệu chỉnh theo bảng chuẩn.</div>`
+      + (Lm.check ? rowK("check", "CHECK", "Xem flop miễn phí", evc(0, "")) : rowK("fold", "BỎ", "Không mất thêm chip", evc(0, "")) + rowK("limp", "LIMP THEO", `Call 1BB xem flop, bạn thắng ~<b>${p(Lm.eq)}</b> trước bài người limp`, evc(Lm.ev, "ước tính")))
+      + rowK("iso", `RAISE ${n(I.size)}`, `Mọi người bỏ hết <b>${p(I.pf)}</b> → ăn ngay pot. Bị call bạn thắng <b>${p(I.eqc)}</b>.`, evc(I.ev, "ước tính"));
+    ch.innerHTML = (Lm.check ? `<div class="${B3("check").trim()}"><b>CHECK</b>EV <i>0BB</i></div>` : `<div class="${B3("fold").trim()}"><b>BỎ</b>EV <i>0BB</i></div><div class="${B3("limp").trim()}"><b>LIMP THEO</b>thắng ${p(Lm.eq)} · EV <i class="${cls(Lm.ev)}">${fmtN(Lm.ev)}</i></div>`)
+      + `<div class="${B3("iso").trim()}"><b>RAISE ${n(I.size)}</b>bỏ hết ${p(I.pf)} · thắng ${p(I.eqc)} · EV <i class="${cls(I.ev)}">${fmtN(I.ev)}</i></div>`;
+    ch.style.gridTemplateColumns = `repeat(${Lm.check ? 2 : 3}, 1fr)`;
+    return;
+  }
+  if (o.kind === "rfi") {
+    const H = st.stack, showR = H > 15, showJ = H <= 20;
+    const Rr = o.raise, J = o.allin, Lm = o.limp, bestK = r.act === "allin" ? "allin" : r.act === "raise" ? "raise" : r.act === "call" ? "limp" : "fold";
+    const B2 = k => (r.act === "close" ? k === "fold" || (r.closeRaise ? k === "raise" : k === "limp") : k === bestK) ? " best" : "";
+    const rowK = (k, name, desc, ev) => `<div class="orow${B2(k)}"><div class="on">${name}</div><div class="od">${desc}</div>${ev}</div>`;
+    el.innerHTML = `<div class="ohead">Chưa ai vào pot (blind + ante = 2,5BB). Lời/lỗ tính cho đúng ${handStr() ? handStr().replace("T", "10") : "bài"} của bạn, so với bỏ = 0.</div>`
+      + rowK("fold", "BỎ", "Không mất thêm chip", evc(0, ""))
+      + (Lm ? rowK("limp", "LIMP 0,5", `Bỏ thêm 0,5BB xem flop. BB raise ép ~${p(Lm.pIso)} (bạn thường bỏ); BB check thì bạn thắng <b>${p(Lm.eqc)}</b> trong pot 3BB, nhưng đánh trước cả ván.`, evc(Lm.ev, "ước tính")) : "")
+      + (showR ? rowK("raise", `RAISE ${n(Rr.size)}`, `Mọi người phía sau bỏ hết <b>${p(Rr.pf)}</b> → ăn ngay 2,5BB. Có người call <b>${p(Rr.pc)}</b> (thường là ${Rr.caller || "BB"}): bạn thắng <b>${p(Rr.eqc)}</b> nếu ra hết bài. Bị 3bet <b>${p(Rr.p3)}</b>.`, evc(Rr.ev, "ước tính")) : "")
+      + (showJ ? rowK("allin", `ALL-IN ${n(J.size)}`, `Mọi người bỏ hết <b>${p(J.pf)}</b>; bị call (thường là ${J.caller || "BB"}) bạn thắng <b>${p(J.eqc)}</b>.`, evc(J.ev, "ước tính")) : "");
+    ch.innerHTML = `<div class="${B2("fold").trim()}"><b>BỎ</b>EV <i>0BB</i></div>`
+      + (Lm ? `<div class="${B2("limp").trim()}"><b>LIMP 0,5</b>thắng ${p(Lm.eqc)} · EV <i class="${cls(Lm.ev)}">${fmtN(Lm.ev)}</i></div>` : "")
+      + (showR ? `<div class="${B2("raise").trim()}"><b>RAISE ${n(Rr.size)}</b>cả bàn bỏ ${p(Rr.pf)} · bị call thắng ${p(Rr.eqc)} · EV <i class="${cls(Rr.ev)}">${fmtN(Rr.ev)}</i></div>` : "")
+      + (showJ ? `<div class="${B2("allin").trim()}"><b>ALL-IN</b>cả bàn bỏ ${p(J.pf)} · bị call thắng ${p(J.eqc)} · EV <i class="${cls(J.ev)}">${fmtN(J.ev)}</i></div>` : "");
+    ch.style.gridTemplateColumns = `repeat(${1 + !!Lm + showR + showJ}, 1fr)`;
+    return;
+  }
+  ch.style.gridTemplateColumns = "";
   const R2 = o.raise, shove = R2.kind === "allin";
   const raiseRow = shove
     ? row("raise", "ALL-IN", `Đẩy ${n(R2.size)}BB. ${o.villain.pos} bỏ khoảng <b>${p(R2.fe)}</b>; nếu bị call bạn thắng <b>${p(R2.eqc)}</b>`, evc(R2.ev, "ước tính"))
@@ -2458,6 +2823,7 @@ function showIdle(msg) {
 // ---------- lookup UI ----------
 function renderRanks() {
   const el = document.getElementById("ranks");
+  if (!el) return;
   el.innerHTML = "";
   "AKQJT98765432".split("").forEach(r => {
     const b = document.createElement("button");
@@ -2476,6 +2842,7 @@ function renderRanks() {
 }
 function chipRow(id, values, get, set, fmtv) {
   const el = document.getElementById(id);
+  if (!el) return;
   el.innerHTML = "";
   values.forEach(v => {
     const b = document.createElement("button");
@@ -2648,6 +3015,7 @@ function myAnswer(a) {
 }
 
 function update() {
+  renderQuick();
   st.stacks[st.hero] = st.stack;
   if (document.getElementById("tour-sum")) renderTour();
   renderActs();
@@ -2656,14 +3024,14 @@ function update() {
   const anyShove = TP().some(p => p !== st.hero && actOf(st, p) === "allin");
   const after3 = seatsAfter(st.hero).some(p => actOf(st, p) === "raise");
   const hand = handStr();
-  if (!hand) { showIdle("Chọn đủ 2 lá bài."); renderPF(); return; }
+  if (!hand) { showIdle("Chạm ghế BẠN trên bàn để chọn 2 lá bài."); renderPF(); return; }
   clearTimeout(timer);
   timer = setTimeout(() => {
-    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: heroCardsFor(hand), iters: 30000 });
+    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: pfHero() || heroCardsFor(hand), iters: 30000 });
     LAST = { r, hand, key: JSON.stringify([st.hero, hand, st.stack, st.acts, st.stacks, st.sizes, st.max, st.phase, st.style]) };
     if (MY.key !== LAST.key) { MY = { key: LAST.key, a: null }; }
     renderMyAct();
-    showVerdict(r, hand.replace("T", "10"), heroCardsFor(hand));
+    showVerdict(r, hand.replace("T", "10"), pfHero() || heroCardsFor(hand));
     document.getElementById("reason").innerHTML = r.reason.map(x => `<li>${x}</li>`).join("");
     renderChart(document.getElementById("chart"), document.getElementById("chart-title"), r.chart, hand, r.act);
     renderPF();
@@ -2671,11 +3039,7 @@ function update() {
 }
 
 function initLookup() {
-  renderRanks();
-  segBind("suit", () => st.suited ? "s" : "o", v => st.suited = v === "s");
-  chipRow("pos", TP(), () => st.hero, v => { st.hero = v; st.acts = {}; st.sizes = {}; });
-  segBind("tmax", () => String(st.max), v => { st.max = +v; if (!TP().includes(st.hero)) st.hero = "BTN"; st.acts = {}; saveState(); renderPhase(); chipRow("pos", TP(), () => st.hero, x => { st.hero = x; st.acts = {}; }); renderStacks(true); });
-  chipRow("stack", [8, 10, 12, 15, 18, 20, 25, 30, 40, 60], () => st.stack, v => st.stack = v);
+  if (st.hc && st.hc.length === 2 && handStr()) { const [x, y] = (st.hc[0] >> 2) >= (st.hc[1] >> 2) ? st.hc : [st.hc[1], st.hc[0]]; PF.s1 = x & 3; PF.s2 = y & 3; }
   segBind("style", () => st.style, v => st.style = v);
   segBind("phase", () => st.phase, v => { st.phase = v; st.phaseMode = "manual"; renderPhase(); });
   document.getElementById("phase-mode").onclick = () => { st.phaseMode = "auto"; renderPhase(); };
@@ -2863,7 +3227,7 @@ function newTrain() {
   document.getElementById("t-stack").textContent = `Stack của bạn: ${s.stack}BB · bàn ${s.max} người`;
   renderTable(document.getElementById("t-table"), s, false);
   // nút hợp lệ theo loại tình huống
-  const allowed = s.kind === "rfi" ? (s.stack <= 20 ? ["fold", "raise", "allin"] : ["fold", "raise"])
+  const allowed = s.kind === "rfi" ? (s.hero === "SB" ? (s.stack <= 20 ? ["fold", "call", "raise", "allin"] : ["fold", "call", "raise"]) : s.stack <= 20 ? ["fold", "raise", "allin"] : ["fold", "raise"])
     : s.kind === "shove" ? ["fold", "call"] : s.kind === "open3" ? ["fold", "call", "allin"] : ["fold", "call", "raise", "allin"];
   document.querySelectorAll("#answers button").forEach(b => { b.disabled = !allowed.includes(b.dataset.a); b.classList.remove("picked", "right"); });
   document.getElementById("t-result").hidden = true;
@@ -3357,6 +3721,8 @@ document.getElementById("tab-train").onclick = () => setTab("train");
 document.getElementById("tab-prog").onclick = () => setTab("prog");
 document.getElementById("tab-sim").onclick = () => setTab("sim");
 document.getElementById("tab-learn").onclick = () => setTab("learn");
+document.getElementById("q-acts").onclick = () => openPanelSheet("acts-panel", "Hành động từng vị trí");
+document.getElementById("q-style").onclick = () => openPanelSheet("style-panel", "Kiểu chơi đối thủ");
 
 // ---- cài như ứng dụng (PWA) ----
 let deferredInstall = null;
@@ -3501,6 +3867,7 @@ function hdSeatBadge(p) {
 
 // bảng nhập board + chất bài
 function openBoardSheet() {
+  sheetReset();
   const sh = document.getElementById("sheet"), card = document.getElementById("sheet-card");
   const draw = () => {
     const hero = pfHero(), used = new Set((hero || []).concat(PF.board));
@@ -3530,6 +3897,7 @@ function openBoardSheet() {
 
 // bảng nhập hành động sau flop cho 1 ghế
 function openPostSheet(p) {
+  sheetReset();
   const s = HD.street, sh = document.getElementById("sheet"), card = document.getElementById("sheet-card");
   const hero = p === st.hero;
   const draw = () => {
@@ -3608,7 +3976,7 @@ function pfCompute() {
   const s = HD.street;
   if (s === 0 || !hdReady(s)) {
     box.innerHTML = '<div class="ps">Đang xem Preflop: phương án ở khung trên cùng. Nhập board ở giữa bàn để có phương án flop, turn, river.</div>'; PF.res = null;
-    if (PF.shown && LAST && handStr()) { PF.shown = false; showVerdict(LAST.r, LAST.hand, heroCardsFor(LAST.hand)); }
+    if (PF.shown && LAST && handStr()) { PF.shown = false; showVerdict(LAST.r, LAST.hand, pfHero() || heroCardsFor(LAST.hand)); }
     return null;
   }
   let r = hdDecide(s, "now", true);
@@ -3629,7 +3997,7 @@ function pfCompute() {
   document.getElementById("v-eq").hidden = true;
   document.getElementById("opts-panel").hidden = true;
   const ch = document.getElementById("v-opts"); ch.hidden = false;
-  ch.innerHTML = `<div><b>${r.street} · pot ${bbTxt(r.pot)}</b>${hdBoardFor(s).map(c => RL(RANKS[c >> 2]) + SSYM[c & 3]).join(" ")}</div><div><b>Thắng ${P(r.eq)}</b>${r.need ? "cần " + P(r.need) : "outs " + r.outs.n + (r.outs.weak ? " (+" + r.outs.weak + " phụ)" : "")}</div><div><b style="white-space:normal">${r.made.name}</b></div>`;
+  ch.innerHTML = `<div><b>${r.street} · pot ${bbTxt(r.pot)}</b>${hdBoardFor(s).map(c => RL(RANKS[c >> 2]) + SSYM[c & 3]).join(" ")}</div><div><b>Thắng ${P(r.eq)}</b>${r.need ? "cần " + P(r.need) : "outs " + r.outs.n + (r.outs.weak ? " (+" + r.outs.weak + " phụ)" : "")}</div><div>${r.facing ? `<b>EV</b>call <i class="${r.evCall > 0.05 ? "pos" : r.evCall < -0.05 ? "neg" : ""}">${fmtN(r.evCall)}</i> · raise <i class="${r.evRaise > 0.05 ? "pos" : r.evRaise < -0.05 ? "neg" : ""}">${fmtN(r.evRaise)}</i>` : r.bestBet ? `<b>EV</b>bet <i class="${r.bestBet.ev - r.evCheck > 0 ? "pos" : ""}">${fmtN(r.bestBet.ev)}</i> · check <i>${fmtN(r.evCheck)}</i>` : `<b style="white-space:normal">${r.made.name}</b>`}</div>`;
   return r;
 }
 function initPF() {
@@ -3663,6 +4031,7 @@ function panelKey(lbl) { return lbl.childNodes[0] ? lbl.childNodes[0].textConten
 function initFold() {
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   document.querySelectorAll(".panel").forEach(pn => {
+    if (pn.classList.contains("popup-panel")) return;
     const head = pn.firstElementChild; if (!head) return;
     const lbl = head.classList.contains("lbl") ? head : head.classList.contains("row") && head.firstElementChild && head.firstElementChild.classList.contains("lbl") ? head.firstElementChild : null;
     if (!lbl || pn.children.length < 2) return;
