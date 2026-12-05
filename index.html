@@ -712,6 +712,16 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 
 .gk-row { gap: 6px; } .gk-row input { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 7px 9px; font-size: 13px; }
 .gk-row .btn { flex: none; width: auto; padding: 7px 10px; }
+
+.hd-adv > summary { color: var(--gold); }
+
+.save-row { display: flex; gap: 6px; } .save-row .btn { flex: none; width: auto; padding: 9px 12px; font-size: 13px; }
+.save-row input { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.hands-act { gap: 6px; flex-wrap: wrap; } .hands-act .btn { width: auto; flex: 1; padding: 8px 10px; font-size: 12.5px; }
+.hands-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 360px; overflow-y: auto; }
+.hand-item { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 7px 9px; border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+.hand-item b { display: block; } .hand-item span { color: var(--muted); font-size: 11.5px; }
+.hand-item .btn { width: auto; padding: 5px 9px; font-size: 12px; }
 </style>
 </head>
 <body class="mode-look">
@@ -819,6 +829,13 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
     <div class="panel kb" id="kb"></div>
   </div>
   <div class="view prog" id="prog-r">
+    <div class="panel" id="hands-panel">
+      <div class="lbl">Sổ ván đã lưu</div>
+      <div class="foot">Lưu ván ở tab Tra cứu (nút 💾). Xuất file rồi gửi file đó cho Claude trong chat để kiểm tra lời khuyên từng ván và sửa lỗi app.</div>
+      <div class="row hands-act"><button class="btn primary" id="hands-export">Xuất file gửi Claude</button><button class="btn" id="hands-copy">Chép dạng chữ</button><button class="btn danger" id="hands-clear">Xoá hết</button></div>
+      <div class="foot" id="hands-msg"></div>
+      <div class="hands-list" id="hands-list"></div>
+    </div>
     <div class="panel"><div class="lbl">Theo vị trí</div><div class="bars" id="pg-pos"></div></div>
     <div class="panel"><div class="lbl">Theo giai đoạn</div><div class="bars" id="pg-phase"></div></div>
     <div class="panel">
@@ -852,24 +869,25 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 
     <div class="panel guide" id="guide">
       <button class="x" id="guide-x" aria-label="Ẩn hướng dẫn">×</button>
-      <div><b>Cách dùng:</b> ① chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> để chọn bài, số ghế, bàn 8/9, stack; chạm ghế đang giữ nút D (người chia bài) → "Đặt nút D ở ghế này", app tự tính vị trí; hết ván bấm "Ván tiếp" → ② chạm từng ghế khác để nhập hành động → ③ chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục ③ bên dưới.</div>
+      <div><b>Cách dùng:</b> chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> để chọn bài, số ghế, bàn 8/9, stack; chạm ghế đang giữ nút D (người chia bài) → "Đặt nút D ở ghế này", app tự tính vị trí; hết ván bấm "Ván tiếp" → chạm từng ghế khác để nhập hành động → chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục bên dưới.</div>
     </div>
 
+    <div class="save-row"><button type="button" class="btn" id="hand-save">💾 Lưu ván này vào Sổ ván</button><input id="hand-note" placeholder="Ghi chú (tuỳ chọn): vd 'app khuyên sai?'" maxlength="200"></div>
     <div class="img-row" id="img-row" hidden><button type="button" class="btn img-btn" id="img-btn">📷 Nhập tình huống từ ảnh chụp màn hình</button><input type="file" id="img-in" accept="image/*" hidden><div class="foot" id="img-msg"></div></div>
     <div class="quick-row">
-      <button type="button" class="qbtn" id="q-acts"><span class="qt">② Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
+      <button type="button" class="qbtn" id="q-acts"><span class="qt">Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
       <button type="button" class="qbtn" id="q-style"><span class="qt">Kiểu chơi đối thủ</span><span class="qs" id="q-style-s"></span></button>
     </div>
 
     <div class="panel popup-panel" id="acts-panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl step">② Hành động từng vị trí</div><label class="toggle small"><input type="checkbox" id="hide-fold"> Ẩn ghế Fold trên bàn</label></div>
+      <div class="row" style="justify-content:space-between"><div class="lbl step">Hành động từng vị trí</div><label class="toggle small"><input type="checkbox" id="hide-fold"> Ẩn ghế Fold trên bàn</label></div>
       <div class="foot">Theo thứ tự hành động. Nhập những người trước bạn đã làm gì; người sau bạn chỉ nhập khi họ 3-bet hoặc all-in sau lượt raise của bạn. Ô số là stack (BB).</div>
       <div class="acts-list" id="acts-list"></div>
       <button class="btn" id="reset">Ván mới: mọi người về Fold</button>
     </div>
 
     <div class="panel pf" id="pf-panel">
-      <div class="row" style="justify-content:space-between"><div class="lbl step">③ Phân tích cả ván</div><button class="tool" id="pf-clear" type="button">Xóa board</button></div>
+      <div class="row" style="justify-content:space-between"><div class="lbl step">Phân tích cả ván</div><button class="tool" id="pf-clear" type="button">Xóa board</button></div>
       <div class="foot">Chạm <b>giữa bàn</b> để nhập flop, turn, river. Chọn street ở hàng nút trên bàn, rồi chạm từng ghế để nhập check / bet / call / raise / bỏ. Pot và mức bet bạn phải đối mặt app tự tính.</div>
       <div class="hd-sum" id="hd-sum"></div>
       <div class="pf-res" id="pf-res"></div>
@@ -919,7 +937,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.5</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.6</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -4391,7 +4409,7 @@ function openBoardSheet() {
     const hero = pfHero(), used = new Set((hero || []).concat(PF.board));
     card.innerHTML = `<div class="sh-head"><b>Board</b><span>Flop 3 lá → Turn → River. Chạm lá đã chọn để bỏ.</span><button class="sh-x" id="sh-x" aria-label="Đóng">✕</button></div>
       <div class="lbl">Chất 2 lá của bạn</div>
-      <div class="pf-hs">${hero ? hero.map((c, i) => `<div class="hc"><b>${RL(RANKS[c >> 2])}</b>${PF_SUITS.map(su => `<button type="button" data-i="${i}" data-s="${su}" class="${SCLS[su]}" aria-pressed="${(c & 3) === su}" aria-label="${RANKS[c >> 2]} ${SSYM[su]}">${SSYM[su]}</button>`).join("")}</div>`).join("") : '<span class="foot">Chọn 2 lá bài ở bước ①.</span>'}</div>
+      <div class="pf-hs">${hero ? hero.map((c, i) => `<div class="hc"><b>${RL(RANKS[c >> 2])}</b>${PF_SUITS.map(su => `<button type="button" data-i="${i}" data-s="${su}" class="${SCLS[su]}" aria-pressed="${(c & 3) === su}" aria-label="${RANKS[c >> 2]} ${SSYM[su]}">${SSYM[su]}</button>`).join("")}</div>`).join("") : '<span class="foot">Chọn 2 lá bài ở bước .</span>'}</div>
       <div class="lbl">Board</div>
       <div class="pf-board">${[0, 1, 2, 3, 4].map(i => (i === 3 ? '<span class="gap"></span><span class="bl">Turn</span>' : i === 4 ? '<span class="bl">River</span>' : i === 0 ? '<span class="bl">Flop</span>' : "") + (PF.board[i] !== undefined ? `<span data-rm="${i}">${cardHTML(PF.board[i])}</span>` : '<span class="slot"></span>')).join("")}</div>
       ${PF.board.length >= 5 ? '<div class="foot">Đủ 5 lá. Chạm lá trên board để bỏ.</div>' : rankSuitHTML(bdR, c => PF.board.includes(c), c => used.has(c))}
@@ -4692,7 +4710,7 @@ Quy tắc:
 - preflop/flop/turn/river: chỉ ghi người ĐÃ hành động (fold, call, raise, allin, check, bet). Không ghi hero ở lượt đang chờ.
 - Không phải bàn poker: {"ok":false}.`;
 // ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
-const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} } };
+const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get key() { try { return localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } }, set key(v) { try { v ? localStorage.setItem("coach-gemini", v) : localStorage.removeItem("coach-gemini"); localStorage.removeItem("coach-gemini-model"); localStorage.removeItem("coach-gemini-list"); } catch (e) {} } };
 let CLAUDE_SAMPLE = null;
 // thu nhỏ ảnh trước khi gửi (cạnh dài ≤ 1100px, JPEG) → gửi nhanh, đọc nhanh hơn
 async function shrinkImage(f) {
@@ -4722,33 +4740,54 @@ async function geminiModels(key) {
     .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|embed|thinking-exp/.test(n) && (GK.fast ? /lite/.test(n) : !/lite/.test(n)))
     .sort((a, b) => (ver(b) - ver(a)) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
 }
+async function geminiOne(model, key, prompt, file, data, signal) {
+  const ver = parseFloat((model.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+  const body = t => JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: Object.assign({ responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 1200 }, t ? { thinkingConfig: t } : {}) });
+  const tries = ver >= 3 ? [{ thinkingLevel: "minimal" }, { thinkingLevel: "low" }, null] : ver >= 2.5 ? [{ thinkingBudget: 0 }, null] : [null];
+  let r;
+  for (const t of tries) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 35000), stop = () => ctl.abort();
+    signal.addEventListener("abort", stop);
+    try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(t), signal: ctl.signal }); }
+    catch (e) { throw new Error(signal.aborted ? "huỷ" : e.name === "AbortError" ? model + ": quá 35 giây" : model + ": lỗi mạng"); }
+    finally { clearTimeout(timer); signal.removeEventListener("abort", stop); }
+    if (r.status !== 400) break;
+  }
+  if (!r.ok) { let det = ""; try { const j = await r.json(); det = j && j.error && j.error.message ? ": " + String(j.error.message).slice(0, 120) : ""; } catch (x) {} throw Object.assign(new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : model + " báo lỗi " + r.status + det), { quota: r.status === 429 }); }
+  const j = await r.json();
+  const txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || "").join("");
+  const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error(model + ": không trả kết quả đọc được");
+  return { o: JSON.parse(m[0]), model };
+}
 async function geminiJSON(prompt, file) {
   const key = GK.key; if (!key) throw new Error("chưa có Gemini API key");
   const data = await fileB64(file);
   IMG_STEP("đã thu nhỏ ảnh còn " + Math.round(data.length * 0.75 / 1024) + " KB");
-  let list; try { const c = localStorage.getItem("coach-gemini-model"); list = c ? [c] : null; } catch (e) {}
-  if (!list) { IMG_STEP("đang chọn model Gemini"); list = (await geminiModels(key)).slice(0, 3); }
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("coach-gemini-list") || "[]"); } catch (e) {}
+  if (!list.length) { IMG_STEP("đang chọn model Gemini"); list = (await geminiModels(key)).slice(0, 4); try { localStorage.setItem("coach-gemini-list", JSON.stringify(list)); } catch (e) {} }
   if (!list.length) throw new Error("tài khoản Gemini không có model đọc ảnh");
-  let lastErr;
-  for (const model of list) {
-    const ver = parseFloat((model.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
-    const think = ver >= 3 ? { thinkingLevel: "minimal" } : ver >= 2.5 ? { thinkingBudget: 0 } : null; // tắt "suy nghĩ" cho nhanh
-    const body = t => JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || "image/jpeg", data } }] }], generationConfig: Object.assign({ responseMimeType: "application/json", temperature: 0.1 }, t ? { thinkingConfig: t } : {}) });
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-    IMG_STEP("đang gửi ảnh cho " + model);
-    let r;
-    try { r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(think) }, 40000); }
-    catch (e) { lastErr = new Error(model + ": " + e.message); try { localStorage.removeItem("coach-gemini-model"); } catch (x) {} continue; }
-    if (r.status === 400 && think && think.thinkingLevel === "minimal") { IMG_STEP("thử lại " + model + " (thinking thấp)"); r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body({ thinkingLevel: "low" }) }, 40000); }
-    if (r.status === 400 && think) { IMG_STEP("thử lại " + model + " (không dùng thinking)"); r = await fetchT(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body(null) }, 40000); }
-    if (!r.ok) { let det = ""; try { const j = await r.json(); det = j && j.error && j.error.message ? ": " + String(j.error.message).slice(0, 140) : ""; } catch (x) {} lastErr = new Error(r.status === 429 ? "hết lượt miễn phí của Gemini, thử lại sau ít phút" : model + " báo lỗi " + r.status + det); if (r.status === 429) throw lastErr; try { localStorage.removeItem("coach-gemini-model"); } catch (e) {} continue; }
-    const j = await r.json();
-    const t = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(x => x.text || "").join("");
-    const m = t.match(/\{[\s\S]*\}/); if (!m) { lastErr = new Error("Gemini không trả kết quả đọc được"); continue; }
-    try { localStorage.setItem("coach-gemini-model", model); } catch (e) {}
-    return JSON.parse(m[0]);
+  // ưu tiên model đã nhanh nhất lần trước
+  let best = ""; try { best = localStorage.getItem("coach-gemini-model") || ""; } catch (e) {}
+  if (best && list.includes(best)) list = [best].concat(list.filter(x => x !== best));
+  const errs = [];
+  // gửi song song 2 model, lấy kết quả của model trả lời trước
+  for (let k = 0; k < list.length; k += 2) {
+    const pair = list.slice(k, k + 2), ctl = new AbortController();
+    IMG_STEP("đang gửi ảnh cho " + pair.join(" + "));
+    try {
+      const res = await Promise.any(pair.map(m => geminiOne(m, key, prompt, file, data, ctl.signal)));
+      ctl.abort();
+      try { localStorage.setItem("coach-gemini-model", res.model); } catch (e) {}
+      return res.o;
+    } catch (agg) {
+      (agg.errors || [agg]).forEach(e => errs.push(e.message));
+      if ((agg.errors || []).some(e => e.quota)) throw new Error("hết lượt miễn phí của Gemini, thử lại sau ít phút");
+    }
   }
-  throw lastErr || new Error("không đọc được ảnh");
+  try { localStorage.removeItem("coach-gemini-list"); localStorage.removeItem("coach-gemini-model"); } catch (e) {}
+  throw new Error(errs.join(" · ") || "không đọc được ảnh");
 }
 (function imgImport() {
   const row = document.getElementById("img-row"), btn = document.getElementById("img-btn"), inp = document.getElementById("img-in"), msg = document.getElementById("img-msg");
@@ -4784,6 +4823,53 @@ async function geminiJSON(prompt, file) {
     const lim = await sample.limits().catch(() => null); if (lim && lim.images) { CLAUDE_SAMPLE = sample; inp.accept = lim.images.mediaTypes.join(","); }
   })();
 })();
+
+// ---------- Sổ ván: lưu tình huống + lời khuyên của app để xuất cho Claude kiểm tra ----------
+const HANDS = { get() { try { return JSON.parse(localStorage.getItem("coach-hands") || "[]"); } catch (e) { return []; } }, set(v) { try { localStorage.setItem("coach-hands", JSON.stringify(v.slice(-300))); } catch (e) {} } };
+function situationObj() { const u = situationLink(); return JSON.parse(decodeURIComponent(escape(atob(u.split("#tinh-huong=")[1])))); }
+function saveHand() {
+  const r = LAST && LAST.r; if (!handStr()) { alert("Chưa chọn bài của bạn."); return; }
+  const sit = situationObj();
+  const streets = [];
+  for (let s = 1; s <= 3; s++) { if (!hdReady || !hdReady(s)) break; try { const x = hdDecide(s); if (x && !x.none) streets.push({ s, title: x.title, eq: Math.round(x.eq * 100), act: x.act }); } catch (e) {} }
+  const note = (document.getElementById("hand-note").value || "").trim();
+  const h = { t: new Date().toISOString(), v: (document.querySelector(".copyright b") || {}).textContent || "", sit, hand: handStr(), app: r ? { title: r.title, act: r.act, sub: r.sub } : null, my: (typeof MY !== "undefined" && MY.a) || null, post: streets, note };
+  const L = HANDS.get(); L.push(h); HANDS.set(L);
+  document.getElementById("hand-note").value = "";
+  const b = document.getElementById("hand-save"); b.textContent = `✓ Đã lưu (${L.length} ván)`; setTimeout(() => b.textContent = "💾 Lưu ván này vào Sổ ván", 2000);
+  renderHands();
+}
+function handsExport() { const L = HANDS.get(); return JSON.stringify({ app: "Poker Coach", exported: new Date().toISOString(), count: L.length, hands: L }, null, 1); }
+function renderHands() {
+  const el = document.getElementById("hands-list"); if (!el) return;
+  const L = HANDS.get();
+  document.getElementById("hands-msg").textContent = L.length ? `${L.length} ván đã lưu.` : "Chưa có ván nào.";
+  el.innerHTML = "";
+  L.slice().reverse().forEach((h, k) => {
+    const i = L.length - 1 - k, d = document.createElement("div"); d.className = "hand-item";
+    const dt = new Date(h.t), when = `${dt.getDate()}/${dt.getMonth() + 1} ${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+    const b1 = document.createElement("b"); b1.textContent = `${h.hand} · ${h.sit.hero} · ${h.sit.stack}BB`;
+    const s1 = document.createElement("span"); s1.textContent = `${when} · app: ${h.app ? h.app.title : "?"}${h.my ? " · bạn: " + h.my : ""}${h.note ? " · " + h.note : ""}`;
+    const open = document.createElement("button"); open.className = "btn"; open.textContent = "Mở"; open.onclick = () => applySituation(h.sit);
+    const del = document.createElement("button"); del.className = "btn"; del.textContent = "Xoá"; del.onclick = () => { const M = HANDS.get(); M.splice(i, 1); HANDS.set(M); renderHands(); };
+    const txt = document.createElement("div"); txt.append(b1, s1); d.append(txt, open, del); el.append(d);
+  });
+}
+let DL = null; (async () => { if (window.claude && claude.use) DL = await claude.use("downloads"); })();
+document.getElementById("hand-save").onclick = saveHand;
+document.getElementById("hands-export").onclick = () => {
+  const L = HANDS.get(); if (!L.length) return;
+  const d = new Date(), fname = `poker-coach-so-van-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+  if (DL) { DL.save({ filename: fname, data: handsExport() }).then(() => { document.getElementById("hands-msg").textContent = "Đã lưu file. Gửi file này cho Claude trong chat."; }, () => { document.getElementById("hands-msg").textContent = "Không lưu được file, dùng nút 'Chép dạng chữ'."; }); return; }
+  const blob = new Blob([handsExport()], { type: "application/json" }), a = document.createElement("a");
+  a.download = fname;
+  a.href = URL.createObjectURL(blob); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  document.getElementById("hands-msg").textContent = "Đã tạo file. Gửi file này cho Claude trong chat.";
+};
+document.getElementById("hands-copy").onclick = () => { const t = handsExport(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { document.getElementById("hands-msg").textContent = "Đã chép. Dán vào chat với Claude."; }, () => prompt("Chép đoạn này:", t)); };
+let handsArmed = 0;
+document.getElementById("hands-clear").onclick = e => { if (Date.now() - handsArmed > 4000) { handsArmed = Date.now(); e.target.textContent = "Bấm lần nữa để xoá"; setTimeout(() => e.target.textContent = "Xoá hết", 4000); return; } HANDS.set([]); e.target.textContent = "Xoá hết"; renderHands(); };
+renderHands();
 // ---------- hiển thị gọn: thu/mở khung, cỡ chữ ----------
 const UI = (() => { try { return JSON.parse(localStorage.getItem("coach-ui") || "null") || {}; } catch (e) { return {}; } })();
 const PHONE = matchMedia("(max-width: 699px)").matches;
@@ -4844,7 +4930,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.5 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.6 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
