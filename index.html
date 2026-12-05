@@ -4064,8 +4064,7 @@ function hdFeltHTML(PC) {
   const pot = s === 0 ? PC.total : hdPotNow(s);
   return `<div class="streets">${chips}</div>
     <button type="button" class="hd-board" data-board="1" aria-label="Nhập board">${[0, 1, 2, 3, 4].map(slot).join("")}</button>
-    <div class="pot">Pot ${bbTxt(pot)}BB</div>
-    <div class="hint">${bl < 3 ? "Chạm ô bài để nhập flop" : s === 0 ? "Preflop · chạm ghế để nhập" : `${STREET_NAME[s]} · chạm ghế để nhập hành động`}</div>`;
+    <div class="pot">Pot ${bbTxt(pot)}BB</div>`;
 }
 function hdSeatBadge(p) {
   const s = HD.street; if (s === 0) return null;
