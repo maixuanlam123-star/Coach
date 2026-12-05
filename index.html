@@ -396,7 +396,7 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
 .verdict .act { font-size: clamp(30px, 9.5vw, 40px); }
 @media (max-width: 380px) { h1 { font-size: 17px; } .brand { gap: 8px; } .install { border: 0; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 800; color: #04121a; background: linear-gradient(135deg, var(--accent), #0ea5e9); white-space: nowrap; }
 .pill-phase { font-size: 11px; padding: 4px 8px; } .verdict { padding: 12px; } }
-.app > .foot { order: 11; }
+.app > .foot, .app > .app-foot { order: 11; }
 .top { order: -1; }
 @media (min-width: 700px) {
   .app { max-width: 1180px; display: grid; grid-template-columns: minmax(360px, 46%) 1fr; column-gap: 22px; align-items: start; padding-left: 20px; padding-right: 20px; }
@@ -406,7 +406,7 @@ body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mo
   .col-r { padding-top: 12px; }
   .view { display: flex; flex-direction: column; gap: 14px; }
   body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim, body:not(.mode-learn) .view.learn { display: none; }
-  .app > .foot { grid-column: 1 / -1; }
+  .app > .foot, .app > .app-foot { grid-column: 2; } /* cột phải: không bị cột trái (sticky) đè */
   .top { position: static; background: none; }
   .nav-in { max-width: 520px; }
   .verdict .act { font-size: 38px; }
@@ -885,8 +885,10 @@ body:not(.mode-look) .nh-top { display: none; }
     </div>
   </div>
 </div>
+  <div class="app-foot">
   <p class="foot">Phương án dựa trên chiến thuật gần GTO cho giải bàn 8 hoặc 9 người có ante: trước flop theo bảng range chuẩn, sau flop tính tỷ lệ thắng trước range ước tính của đối thủ (không phải solver). Mọi tab dùng chung một bộ máy tính. % thắng được mô phỏng nên có thể lệch khoảng 1%. Dùng app trong lúc đang chơi có thể vi phạm luật của app poker.</p>
   <p class="copyright">Poker Coach <b>v3.0</b> · bản cập nhật 05/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  </div>
 </div>
 
 <div class="sheet" id="sheet" hidden><div class="sheet-bg"></div><div class="sheet-card" id="sheet-card" role="dialog" aria-modal="true"></div></div>
