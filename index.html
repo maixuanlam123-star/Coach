@@ -964,7 +964,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.14</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.15</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1117,11 +1117,11 @@ function comboCount(cls) { return cls.length === 2 ? 6 : cls[2] === "s" ? 4 : 12
 // A01: kiểm tra lá bài dùng chung cho mọi phép tính — mã 0..51, không trùng, đúng số lá (2 lá của bạn; board 0/3/4/5 lá)
 function validCards(hero, board, villains) {
   const isC = c => Number.isInteger(c) && c >= 0 && c < 52;
-  if (!Array.isArray(hero) || hero.length !== 2 || !hero.every(isC) || hero[0] === hero[1]) return "bài của bạn không hợp lệ";
-  board = board || [];
-  if (![0, 3, 4, 5].includes(board.length) || !board.every(isC)) return "board phải có 0, 3, 4 hoặc 5 lá hợp lệ";
+  if (!Array.isArray(hero) || hero.length !== 2 || !Array.from(hero).every(isC) || hero[0] === hero[1]) return "bài của bạn không hợp lệ";
+  if (!Array.isArray(board) || ![0, 3, 4, 5].includes(board.length) || !Array.from(board).every(isC)) return "board phải có 0, 3, 4 hoặc 5 lá hợp lệ";
   const seen = new Set(hero); for (const c of board) { if (seen.has(c)) return "lá bài bị trùng (board / bài của bạn)"; seen.add(c); }
-  if (villains) for (const l of villains) { if (!Array.isArray(l)) return "range đối thủ không hợp lệ"; for (const cb of l) if (!Array.isArray(cb) || cb.length !== 2 || !isC(cb[0]) || !isC(cb[1]) || cb[0] === cb[1]) return "combo đối thủ không hợp lệ"; }
+  if (!Array.isArray(villains) || villains.length > 22) return "danh sách đối thủ không hợp lệ";
+  for (const l of villains) { if (!Array.isArray(l)) return "range đối thủ không hợp lệ"; for (const cb of l) if (!Array.isArray(cb) || cb.length !== 2 || !isC(cb[0]) || !isC(cb[1]) || cb[0] === cb[1]) return "combo đối thủ không hợp lệ"; }
   return null;
 }
 function simulate(hero, board, villains, iters, rng) {
@@ -1202,6 +1202,8 @@ function potLayers(ins, live, dead) {
 function potPayout(hero, board, villains, vIn, hIn, dead, iters, rng) {
   rng = rng || Math.random;
   const bad = validCards(hero, board, villains); if (bad) return { error: "badcards", msg: bad, n: 0 };
+  const chip = x => Number.isFinite(x) && x >= 0;
+  if (!Array.isArray(vIn) || vIn.length !== villains.length || !Array.from(vIn).every(chip) || !chip(hIn) || !chip(dead) || !Number.isSafeInteger(iters) || iters <= 0) return { error: "badstate", n: 0 };
   const deadC = new Uint8Array(52); hero.forEach(c => deadC[c] = 1); board.forEach(c => deadC[c] = 1);
   const vr = villains.map(l => l.filter(([a, b]) => !deadC[a] && !deadC[b]));
   if (vr.some(l => !l.length)) return { error: "empty", n: 0 };
@@ -1226,7 +1228,7 @@ function potPayout(hero, board, villains, vIn, hIn, dead, iters, rng) {
     done++;
   }
   if (!done) return { error: "nosample", n: 0 };
-  return { payout: pay / done, eqMain: mainWin / done, n: done, pot: layers.reduce((a, l) => a + l.amt, 0) };
+  return { low: done < SIM_MIN_N || done < iters * 0.5, payout: pay / done, eqMain: mainWin / done, n: done, pot: layers.reduce((a, l) => a + l.amt, 0) };
 }
 
 
@@ -2004,7 +2006,7 @@ function callShove(st, shovers, heroInvested, desc, extraDead) {
   // L01 + L12: chia pot chính / pot phụ theo từng lớp, hạt giống cố định theo tình huống (cùng đầu vào → cùng kết quả)
   const seed = 7 + cards[0] * 53 + cards[1] * 7 + Math.round(commit * 10) * 131 + shovers.reduce((a, s, k) => a + Math.round(s.stack * 10) * (k + 3) + s.range.set.size * 17, 0);
   const pp = potPayout(cards, [], villains, vIn, commit, dead, st.iters || 12000, seeded(seed));
-  if (pp.error) return { act: "na", title: "THIẾU DỮ LIỆU", sub: desc + ": range đối thủ trùng lá bài, không tính được", reason: ["Không tạo được ván hợp lệ từ range đã nhập (các range trùng lá với nhau hoặc với bài của bạn). Kiểm tra lại bài/range."], eq: null, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
+  if (pp.error || pp.low || pp.n < SIM_MIN_N) return { act: "na", title: "THIẾU DỮ LIỆU", sub: desc + ": dữ liệu hoặc số mẫu mô phỏng không đủ", reason: ["Không đủ mẫu hợp lệ để tư vấn. Kiểm tra bài/range và tăng số lượt mô phỏng."], eq: null, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
   const eq = pp.payout / pot;           // phần pot bạn nhận trung bình (heads-up = tỷ lệ thắng)
   const ev = pp.payout - callAmt;
   const out = { eq: { equity: eq, need, needAdj: need + margin, pot, call: callAmt, ev, side: shovers.length > 1 && new Set(vIn.concat([commit])).size > 1 }, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
@@ -4340,7 +4342,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.14";
+var VER_RG = "3.15";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -5605,7 +5607,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.14 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.15 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
