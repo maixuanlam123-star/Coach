@@ -962,7 +962,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.12</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.13</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1155,7 +1155,47 @@ function simulate(hero, board, villains, iters, rng) {
     else if (hs === best) { tie++; eq += 1 / (nBest + 1); }
     done++;
   }
-  return { win: win / done, tie: tie / done, equity: eq / done, n: done };
+  // L05: không có mẫu hợp lệ (range trùng lá) → báo lỗi rõ ràng, không trả NaN
+  if (!done) return { error: "nosample", n: 0 };
+  return { win: win / done, tie: tie / done, equity: eq / done, n: done, low: done < iters * 0.5 };
+}
+// Lấy equity an toàn: null nếu mô phỏng lỗi (không biến lỗi thành 0%)
+function simEq(r) { return r && !r.error && r.n > 0 && Number.isFinite(r.equity) ? r.equity : null; }
+
+// ---- L01: kỳ vọng tiền nhận về khi nhiều người all-in khác stack (chia pot chính + pot phụ theo lớp) ----
+// hero: 2 lá; villains: danh sách combo của từng đối thủ; vIn: số chip mỗi đối thủ đã/ sẽ bỏ vào (đã cắt theo mức bạn theo được);
+// hIn: số chip của bạn trong pot; dead: tiền chết (blind/ante của người đã bỏ) vào pot chính.
+// Trả về { payout: số chip trung bình bạn nhận lại, eqMain, n }
+function potPayout(hero, board, villains, vIn, hIn, dead, iters, rng) {
+  rng = rng || Math.random;
+  const deadC = new Uint8Array(52); hero.forEach(c => deadC[c] = 1); board.forEach(c => deadC[c] = 1);
+  const vr = villains.map(l => l.filter(([a, b]) => !deadC[a] && !deadC[b]));
+  if (vr.some(l => !l.length)) return { error: "empty", n: 0 };
+  const nv = vr.length, ins = [hIn].concat(vIn);
+  const levels = Array.from(new Set(ins.filter(x => x > 0))).sort((a, b) => a - b);
+  // lớp pot: mức, số tiền, ai được tranh
+  const layers = []; let prev = 0;
+  for (const lv of levels) { let amt = 0; ins.forEach(x => amt += Math.max(0, Math.min(x, lv) - prev)); layers.push({ amt, elig: ins.map((x, k) => x >= lv) }); prev = lv; }
+  if (layers.length) layers[0].amt += dead || 0;
+  const used = new Uint8Array(52), cards = new Array(7), sc = new Array(nv + 1), vh = new Array(nv);
+  const nb = board.length; for (let i = 0; i < nb; i++) cards[i] = board[i];
+  let pay = 0, mainWin = 0, done = 0, att = 0;
+  outer: while (done < iters) {
+    if (++att > iters * 50) break;
+    used.set(deadC);
+    for (let v = 0; v < nv; v++) { const cb = vr[v][(rng() * vr[v].length) | 0]; if (used[cb[0]] || used[cb[1]]) continue outer; used[cb[0]] = used[cb[1]] = 1; vh[v] = cb; }
+    for (let k = nb; k < 5;) { const c = (rng() * 52) | 0; if (used[c]) continue; used[c] = 1; cards[k++] = c; }
+    cards[5] = hero[0]; cards[6] = hero[1]; sc[0] = eval7(cards, 7);
+    for (let v = 0; v < nv; v++) { cards[5] = vh[v][0]; cards[6] = vh[v][1]; sc[v + 1] = eval7(cards, 7); }
+    for (let L = 0; L < layers.length; L++) {
+      const ly = layers[L]; if (!ly.elig[0]) continue;
+      let best = -1, nb2 = 0; for (let k = 0; k <= nv; k++) if (ly.elig[k]) { if (sc[k] > best) { best = sc[k]; nb2 = 1; } else if (sc[k] === best) nb2++; }
+      if (sc[0] === best) { pay += ly.amt / nb2; if (L === 0) mainWin += 1 / nb2; }
+    }
+    done++;
+  }
+  if (!done) return { error: "nosample", n: 0 };
+  return { payout: pay / done, eqMain: mainWin / done, n: done, pot: layers.reduce((a, l) => a + l.amt, 0) };
 }
 
 
@@ -1168,7 +1208,9 @@ const posList = max => max === 9 ? POS9 : POS;
 // Bàn 9 người: UTG bàn 9 chặt hơn UTG bàn 8; UTG+1 bàn 9 ≈ UTG bàn 8; UTG+2 bàn 9 ≈ UTG+1 bàn 8; từ MP trở đi giống nhau.
 const rk = (st, p) => st && st.max === 9 ? ({ "UTG": "UTG9", "UTG+1": "UTG", "UTG+2": "UTG+1" }[p] || p) : p;
 const EARLY = ["UTG9", "UTG", "UTG+1", "UTG+2", "MP", "HJ"];
-const ANTE = 1; // ante tổng của bàn ~1BB (BB ante)
+const ANTE = 1; // ante mặc định của bàn ~1BB (BB ante, X-Poker MTT)
+// L09: ante thực tế của ván (Giả lập level 1–2 không có ante) — mọi chỗ tính tiền chết dùng anteOf(st)
+const anteOf = st => st && st.ante != null && Number.isFinite(+st.ante) ? +st.ante : ANTE;
 
 const R = {
   // Mở raise khi chưa ai vào pot (bàn 8, ante BB, ~25–60BB) — gần với lời giải solver cho giải đấu
@@ -1350,15 +1392,38 @@ function shoverRange(pos, stack, overRaiseBy, f) {
  return { act, title, sub, reason[], chart:{set,label}, eq?:{equity,need,pot,call}, accept:[...] }
 */
 // raise mà số chip ≥ 60% stack thì thực chất là all-in: nói luôn ALL-IN cho rõ
+// L16: chuẩn hoá đầu vào cho MỌI tab (Tra cứu, Sổ ván, Luyện tập, Giả lập) — giữ đúng ý nghĩa, không xoá thông tin:
+//  • "raise" ≤ 1BB thực chất là bỏ đủ 1BB (limp/call)
+//  • "raise" < 2BB mà bằng cả stack → all-in thiếu (short all-in)
+//  • "raise" < 2BB còn lại không hợp lệ (min-raise = 2BB) → giữ raise, đưa về 2BB và ghi cảnh báo
+function normInput(st) {
+  if (!st.acts || !st.sizes) return st;
+  let acts = st.acts, sizes = st.sizes; const warn = [];
+  for (const p in acts) {
+    const a = acts[p], z = +sizes[p];
+    if (a !== "raise" || !(z > 0) || z >= 2) continue;
+    if (acts === st.acts) { acts = Object.assign({}, acts); sizes = Object.assign({}, sizes); }
+    const sk = st.stacks && +st.stacks[p];
+    if (z <= 1) { acts[p] = "call"; delete sizes[p]; }
+    else if (sk > 0 && sk <= z + 0.05) { acts[p] = "allin"; }
+    else { sizes[p] = 2; warn.push(`${p} raise ${fmt(z)}BB nhỏ hơn mức tối thiểu (2BB): app tính như raise 2BB.`); }
+  }
+  if (acts !== st.acts) { st.acts = acts; st.sizes = sizes; }
+  if (warn.length) st.warn = warn;
+  return st;
+}
 function decide(st) {
-  // một bộ não cho mọi tab: chuẩn hoá đầu vào trước khi tính
-  if (st.acts && st.sizes) for (const p in st.acts) if (st.acts[p] === "raise" && st.sizes[p] > 0 && st.sizes[p] < 1.5) { st.acts = Object.assign({}, st.acts, { [p]: "call" }); const z = Object.assign({}, st.sizes); delete z[p]; st.sizes = z; }
+  normInput(st);
   const r = decide_(st);
+  if (r && st.warn && st.warn.length) (r.reason = r.reason || []).unshift(...st.warn);
   const m = r && r.act === "raise" && /^RAISE ([\d,.]+)BB/.exec(r.title || "");
   const sz = m ? parseFloat(m[1].replace(",", ".")) : 0;
-  if (sz && st.stack > 0 && sz >= st.stack * 0.6) {
+  // L11: quy tắc kinh nghiệm (không phải lời giải solver): raise ≥60% stack thì đằng nào cũng phải theo nếu bị all-in → đẩy hết luôn.
+  // Không đổi nếu bảng EV cho thấy all-in kém raise rõ rệt; khi đổi thì tiêu đề, chấp nhận và giải thích cùng nói ALL-IN.
+  const o = r && r.opts, worse = o && o.allin && o.raise && o.allin.ev < o.raise.ev - 0.3;
+  if (sz && st.stack > 0 && sz >= st.stack * 0.6 && !worse) {
     r.act = "allin"; r.title = "ALL-IN"; r.accept = Array.from(new Set(["allin"].concat(r.accept || []).map(a => a === "raise" ? "allin" : a)));
-    (r.reason = r.reason || []).push(`Stack chỉ ${fmt(st.stack)}BB: raise ${fmt(sz)}BB gần hết chip, nên all-in luôn (đối thủ không còn đường bỏ rẻ, bạn không phải quyết định gì sau flop).`);
+    (r.reason = r.reason || []).push(`Stack chỉ ${fmt(st.stack)}BB: raise ${fmt(sz)}BB đã gần hết chip, nên all-in luôn (quy tắc kinh nghiệm: bị all-in lại thì đằng nào cũng phải theo; all-in còn lấy thêm phần đối thủ phải bỏ bài).` + (o && o.allin ? ` EV all-in ≈ ${o.allin.ev >= 0 ? "+" : ""}${fmt(Math.round(o.allin.ev * 10) / 10)}BB.` : ""));
   }
   return r;
 }
@@ -1378,6 +1443,31 @@ function decide_(st) {
   const aggAfter = after.filter(p => A(p) === "raise" || A(p) === "allin");
   const has = txt => rset(txt).has(hand);
   const res = { reason: [] };
+
+  // ---- L07. Bạn đã raise (heroIn = số chip bạn đã đặt) rồi bị raise lại: 3-bet / 4-bet / all-in, người đó ngồi trước hay sau bạn ----
+  const hIn = +st.heroIn || 0;
+  if (hIn > posted(hp) + 0.01 && !st.heroLimp && !st.heroCalled) {
+    const amtOf = p => A(p) === "allin" || st.acts[p] === "allin" ? stackOf(st, p) : (_sizes && +_sizes[p]) || 0;
+    const rr = PL.filter(p => p !== hp && ["raise", "allin"].includes(st.acts[p]) && amtOf(p) > hIn + 0.01).sort((x, y) => amtOf(y) - amtOf(x));
+    if (rr.length) {
+      const v = rr[0], vs = stackOf(st, v), sz = amtOf(v), E1 = Math.min(H, vs), jam = st.acts[v] === "allin" || sz >= vs - 0.05;
+      // bạn 3-bet nếu người đó đã mở trước bạn, hoặc trước bạn có người raise nhỏ hơn mức của bạn
+      const hero3b = before.includes(v) || PL.some(p => p !== hp && p !== v && ["raise"].includes(st.acts[p]) && amtOf(p) > 0 && amtOf(p) < hIn);
+      const name = hero3b ? "4-bet" : "3-bet";
+      const range = jam ? shoverRange(rk(st, v), vs, rk(st, hp), villainF(st)) : { set: rset(hero3b ? "QQ+, AKs, AKo, A5s" : "TT+, AJs+, KQs, AQo+, A5s-A4s") };
+      const deadO = PL.filter(p => p !== hp && p !== v && st.acts[p] === "call").length;
+      const desc = `${v} ${name}${jam ? " all-in " + fmt(vs) + "BB" : " lên " + fmt(sz) + "BB"} sau khi bạn raise ${fmt(hIn)}BB`;
+      if (jam || E1 <= 30 || sz >= E1 * 0.4) { // stack nông / đã bị all-in: chỉ còn bỏ hoặc theo hết
+        const o = callShove(st, [{ pos: v, stack: vs, range }], hIn, desc, deadO);
+        if (!jam) { o.reason = (o.reason || []).concat([`Stack hiệu dụng chỉ ${fmt(E1)}BB: call ${name} xong gần như không còn chỗ chơi sau flop, nên tính như all-in (theo thì đẩy hết).`]); if (o.act === "call") o.act = "allin", o.title = "ALL-IN"; o.accept = o.act === "allin" ? ["allin", "call"] : undefined; }
+        return Object.assign(res, o);
+      }
+      const prem = has("QQ+, AKs, AKo"), mid = has("JJ, TT, AQs");
+      return Object.assign(res, prem ? { act: "allin", title: "ALL-IN", sub: desc, accept: ["allin", "raise"] } : mid ? { act: "close", title: "SÁT NÚT", sub: desc + ": call hoặc bỏ", accept: ["call", "fold"] } : { act: "fold", title: "BỎ BÀI", sub: desc },
+        { chart: { set: range.set, label: `Bài ${v} thường ${name}` } },
+        push(res, `${name === "4-bet" ? "4-bet" : "3-bet"} của ${v} với ${fmt(sz)}BB thường là bài rất mạnh (${Math.round(combosIn(range.set) / 1326 * 100)}% bài). ${prem ? "Bài của bạn nằm ở đầu range: đẩy all-in." : mid ? "Bài khá nhưng bị nhiều bài lớn hơn khống chế: call khi đối thủ hay bluff, chặt thì bỏ." : "Bỏ, chip đã đặt coi như mất."}`));
+    }
+  }
 
   // ---- 0. Bạn đã call lượt raise phía trước, rồi người phía sau squeeze / all-in: chỉ còn bỏ, call hoặc all-in ----
   if (aggAfter.length && (raisesB.length || shovesB.length) && st.heroCalled) {
@@ -1476,7 +1566,7 @@ function decide_(st) {
     const f = villainF(st) * heroF(st);
     const E = Math.min(H, stackOf(st, op));
     // pot hiện có: tiền raise + người call + blind + ante (blind của bạn đã tính trong blind)
-    const potNow = szOf(H, op) * (1 + callsB.length) + (op === "SB" ? 1 : op === "BB" ? 0.5 : 1.5) + ANTE;
+    const potNow = szOf(H, op) * (1 + callsB.length) + (op === "SB" ? 1 : op === "BB" ? 0.5 : 1.5) + anteOf(st);
     res.opts = optionsVsOpen(st, { op, E, potNow, nCallers: callsB.length, behind: after.filter(p => A(p) !== "fold").length, inBlind, early });
     const ctx = `${op} mở raise${_sizes && _sizes[op] > 0 ? " " + fmt(_sizes[op]) + "BB" : ""}` + (callsB.length ? `, ${callsB.length} người call` : "") + (E < H ? ` (${op} chỉ có ${fmt(E)}BB)` : "");
     // stack quá ngắn so với lượt raise (all-in chỉ thêm ít hơn ~1,5 lần lượt raise): người raise gần như luôn call
@@ -1706,7 +1796,7 @@ function optionsRFI(st, after, openSet, jamSet) {
   const hp = st.hero, hand = st.hand, H = st.stack;
   const PL = posList(st.max || 8);
   const early = ["UTG", "UTG+1", "UTG+2", "MP"].includes(hp);
-  const dead = 1.5 + 1; // SB + BB + ante
+  const dead = 1.5 + anteOf(st); // SB + BB + ante
   const Rs = openSize(H, hp), heroIn = hp === "SB" ? 0.5 : 0;
   const tot = 1326;
   const pctOf = set => combosIn(set) / tot;
@@ -1785,7 +1875,7 @@ function optionsRFI(st, after, openSet, jamSet) {
 // ---- EV khi có người limp: raise ép / limp theo / bỏ (hoặc BB check) ----
 function optionsLimp(st, o) {
   const { limpers, hp, after } = o, n = limpers.length, hand = st.hand;
-  const dead = n * 1 + 1.5 + 1; // tiền limp + blind + ante
+  const dead = n * 1 + 1.5 + anteOf(st); // tiền limp + blind + ante
   const limpRange = rset("22-TT, A2s-AJs, A2o-ATo, K5s+, K9o+, Q7s+, Q9o+, J7s+, J9o+, T7s+, T9o, 96s+, 98o, 85s+, 87o, 75s+, 64s+, 54s");
   const fromSB = n === 1 && limpers[0] === "SB" && hp === "BB";
   const size = hp === "BB" ? (fromSB ? 3 : 3 + n) : 3 + n;
@@ -1834,7 +1924,7 @@ function optionsVs3bet(st, v, E) {
   const callers = PL.filter(p => p !== hp && p !== v && st.acts[p] === "call");
   callers.forEach(p => { out[p] = PL.indexOf(p) < PL.indexOf(hp) ? 1 : heroIn; });
   out[hp] = heroIn; out[v] = sizeV;
-  const potNow = ANTE + Object.values(out).reduce((a, b) => a + b, 0);
+  const potNow = anteOf(st) + Object.values(out).reduce((a, b) => a + b, 0);
   const dead = potNow - heroIn - sizeV;
   const squeeze = callers.some(p => PL.indexOf(p) > PL.indexOf(hp) && PL.indexOf(p) < PL.indexOf(v));
   const lateV = ["CO", "BTN", "SB", "BB"].includes(v);
@@ -1870,20 +1960,24 @@ function callShove(st, shovers, heroInvested, desc, extraDead) {
   const commit = Math.min(H, maxShove);
   const heroIn = Math.max(heroInvested || 0, posted(hp));
   const callAmt = commit - heroIn;
-  let pot = ANTE + (extraDead || 0) + commit; // phần của bạn
-  shovers.forEach(s => pot += Math.min(s.stack, commit));
-  // blind của những người khác (không phải bạn, không phải người all-in) là tiền chết
-  for (const b of ["SB", "BB"]) if (b !== hp && !shovers.some(s => s.pos === b)) pot += posted(b);
+  // tiền chết: ante + tiền limp/call của người đã bỏ + blind của người không tham gia
+  let dead = anteOf(st) + (extraDead || 0);
+  for (const b of ["SB", "BB"]) if (b !== hp && !shovers.some(s => s.pos === b)) dead += posted(b);
+  const vIn = shovers.map(s => Math.min(s.stack, commit)); // phần all-in vượt mức bạn theo được trả lại họ
+  const pot = dead + commit + vIn.reduce((a, b) => a + b, 0);
   let need = callAmt / pot;
   const covers = H > maxShove;
   const margin = phaseMargin(st) * (covers ? 0.5 : 1);
   const cards = st.heroCards || combosOfClass(st.hand)[0];
   const villains = shovers.map(s => { const l = []; s.range.set.forEach(c => l.push(...combosOfClass(c))); return l; });
-  const sim = simulate(cards, [], villains, st.iters || 12000);
-  const eq = sim.equity;
-  const ev = eq * pot - callAmt;
-  const out = { eq: { equity: eq, need, needAdj: need + margin, pot, call: callAmt, ev }, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
-  const multi = shovers.length > 1 ? " (nhiều người cùng vào pot nên bạn thường cần bài mạnh hơn hẳn)" : "";
+  // L01 + L12: chia pot chính / pot phụ theo từng lớp, hạt giống cố định theo tình huống (cùng đầu vào → cùng kết quả)
+  const seed = 7 + cards[0] * 53 + cards[1] * 7 + Math.round(commit * 10) * 131 + shovers.reduce((a, s, k) => a + Math.round(s.stack * 10) * (k + 3) + s.range.set.size * 17, 0);
+  const pp = potPayout(cards, [], villains, vIn, commit, dead, st.iters || 12000, seeded(seed));
+  if (pp.error) return { act: "na", title: "THIẾU DỮ LIỆU", sub: desc + ": range đối thủ trùng lá bài, không tính được", reason: ["Không tạo được ván hợp lệ từ range đã nhập (các range trùng lá với nhau hoặc với bài của bạn). Kiểm tra lại bài/range."], eq: null, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
+  const eq = pp.payout / pot;           // phần pot bạn nhận trung bình (heads-up = tỷ lệ thắng)
+  const ev = pp.payout - callAmt;
+  const out = { eq: { equity: eq, need, needAdj: need + margin, pot, call: callAmt, ev, side: shovers.length > 1 && new Set(vIn.concat([commit])).size > 1 }, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
+  const multi = shovers.length > 1 ? (out.eq.side ? " (tính riêng pot chính và pot phụ vì mọi người khác stack; số này là phần pot bạn nhận trung bình)" : " (nhiều người cùng vào pot nên bạn thường cần bài mạnh hơn hẳn)") : "";
   const lines = [`Bạn phải bỏ thêm ${fmt(callAmt)}BB để tranh pot ${fmt(pot)}BB, nên theo toán cần thắng ít nhất ${(need * 100).toFixed(0)}%.` + (margin ? ` Đang ở ${PHASES[ph(st)].name}${isBig(st) ? " và bạn là stack lớn" : ""}, ${covers ? "bạn nhiều chip hơn người all-in nên thua cũng chưa bị loại, chỉ cộng thêm" : "thua là bị loại nên cộng thêm"} ${Math.round(margin * 100)}%: cần khoảng ${((need + margin) * 100).toFixed(0)}%.` : ""),
     `${st.hand} thắng khoảng ${(eq * 100).toFixed(0)}% khi gặp những bài ${shovers.map(s => s.pos).join(", ")} có thể cầm${multi}.`];
   const d = eq - (need + margin);
@@ -2096,6 +2190,35 @@ function pfFoldStats(list, board, f) {
   return { fold: 1 - cont.length / list.length, cont: cont.length ? cont : list.slice(0, 1) };
 }
 
+// L15: phân phối số người call khi mỗi đối thủ (độc lập, giả định) bỏ với xác suất f: [P(0 người call), P(1), ..., P(n)]
+function pfCallerDist(f, n) {
+  const q = 1 - f, d = []; let c = 1;
+  for (let k = 0; k <= n; k++) { d.push(c * Math.pow(q, k) * Math.pow(f, n - k)); c = c * (n - k) / (k + 1); }
+  return d;
+}
+// Equity khi đúng k người theo (k = 1..n), dùng chung cho bet / raise / all-in; bỏ qua nhánh có xác suất rất nhỏ
+function pfEqByCallers(hero, board, cont, dist, it, seed) {
+  const n = dist.length - 1, ecK = new Array(n).fill(null);
+  for (let k = 1; k <= n; k++) {
+    if (dist[k] < 0.004 && k > 1) continue;
+    const r = simulate(hero, board, Array.from({ length: k }, () => cont), it, pfRng(seed + k * 7919));
+    ecK[k - 1] = simEq(r);
+  }
+  // nhánh bỏ qua / lỗi: lấy nhánh gần nhất đã tính
+  for (let k = 0; k < n; k++) if (ecK[k] == null) { let j = k; while (j > 0 && ecK[j] == null) j--; ecK[k] = ecK[j] != null ? ecK[j] : 0; }
+  return ecK;
+}
+// EV của một cú đặt b vào pot khi mỗi đối thủ bỏ với xác suất f1 (L03 + L15: cộng đủ mọi nhánh 0..n người call, pot đúng theo số người)
+function pfBetEV(pot, b, dist, ecK, Rr, effStacks) {
+  let ev = dist[0] * pot;
+  for (let k = 1; k < dist.length; k++) {
+    if (!dist[k]) continue;
+    // người call chỉ bỏ được tối đa stack của họ (nếu biết); phần vượt trả lại
+    const put = effStacks ? effStacks.slice(0, k).reduce((a, x) => a + Math.min(x, b), 0) : b * k;
+    ev += dist[k] * (ecK[k - 1] * Rr * (pot + b + put) - b);
+  }
+  return ev;
+}
 function pfRng(seed) { let a = seed | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // Bỏ bớt bài "không trúng gì" của đối thủ khi họ bet: họ bet thì thường có bài hoặc có draw, chỉ một phần là bluff
@@ -2144,10 +2267,15 @@ function postflop(inp) {
     if (bet > 0) list = pfNarrow(list, board, bet > pot * 0.75 ? 0.25 : 0.35);
     if (checkedTo) list = pfCheckNarrow(list, board, 0.3);
   }
-  const nOpp = Math.max(1, Math.min(4, inp.nOpp || 1));
+  // L08: tính đúng số đối thủ còn tranh pot (tối đa 8), không cắt bớt
+  const nOpp = Math.max(1, Math.min(8, inp.nOpp || 1));
+  const n4 = Math.min(4, nOpp) - 1; // bảng ngưỡng theo số người (từ 4 người trở lên dùng chung mức)
+  const IT = k => Math.max(150, Math.round(k * Math.min(1, (inp.iters || 6000) / 6000) / (nOpp > 4 ? 1.6 : 1)));
   const villains = Array.from({ length: nOpp }, () => list);
   const sim = simulate(hero, board, villains, inp.iters || 6000, pfRng(hero[0] * 131 + hero[1] * 17 + board.reduce((a, c) => a * 7 + c, 3) + nOpp * 1000 + (bet > 0 ? 77 : 0) + list.length));
-  const eq = sim.error ? 0 : sim.equity;
+  const eq0 = simEq(sim);
+  if (eq0 == null) return { street, made, draws, outs, eq: null, nOpp, rangeN: list.length, reasons: ["Không tạo được ván hợp lệ từ range/bài đã nhập (trùng lá). Kiểm tra lại bài và board."], gto: [], act: "na", title: "THIẾU DỮ LIỆU", sub: `${street}: không tính được`, need: 0, done: true, error: true };
+  const eq = eq0;
   const stack = Math.max(0, inp.stack || 0);
   const res = { street, made, draws, outs, eq, nOpp, rangeN: list.length, reasons: [], gto: [], checked: inp.checked || 0, rngNote };
   // Bạn đã all-in (hoặc mọi đối thủ đã all-in và không còn ai cược): chỉ còn chờ lật bài
@@ -2181,8 +2309,8 @@ function postflop(inp) {
   const strongDraw = draws.length && outs.n >= 8;
   const real = river ? 1 : (board.length === 4 ? 0.95 : (ip ? 0.92 : 0.85)) - (nOpp - 1) * 0.04 - (made.cat === 0 && !strongDraw ? 0.15 : 0);
   const eqR = Math.min(1, eq * real);
-  const valueEq = [0.62, 0.48, 0.38, 0.32][nOpp - 1];
-  const raiseEq = (river ? [0.75, 0.6, 0.5, 0.42] : [0.7, 0.55, 0.45, 0.4])[nOpp - 1];
+  const valueEq = [0.62, 0.48, 0.38, 0.32][n4] * (nOpp > 4 ? 4 / nOpp : 1);
+  const raiseEq = (river ? [0.75, 0.6, 0.5, 0.42] : [0.7, 0.55, 0.45, 0.4])[n4] * (nOpp > 4 ? 4 / nOpp : 1);
   say(`Bài của bạn: ${made.name}${draws.length ? ", đang chờ " + draws.join(" + ") : ""}.`);
   if ((outs.n || outs.weak) && !river) {
     const pr = board.length === 3 ? 1 - ((47 - outs.n) * (46 - outs.n)) / (47 * 46) : outs.n / 46;
@@ -2203,10 +2331,15 @@ function postflop(inp) {
     const fsR = pfFoldStats(list, board, fR);
     const capR = Math.min(0.8, fR / (1 + fR) + (river ? 0.05 : 0.08)); // không giả định người đã bet sẽ bỏ nhiều trước raise
     const feR = Math.min(fsR.fold, capR) * (nOpp > 1 ? 0.7 : 1); // người đã bet ít khi bỏ hết; nhiều người thì khó ép
-    const ecR = simulate(hero, board, [fsR.cont], 2500, pfRng(991 + hero[0] + Math.round(fR * 100))).equity || 0;
     const RrR = river || jam ? 1 : 0.9;
     const canRaise = !inp.oppAllin && raiseTo > bet + 0.01 && stack > bet;
-    const evRaise = !canRaise ? -Infinity : feR * (pot + bet) + (1 - feR) * (ecR * RrR * (pot + bet + raiseTo + Math.min(raiseTo, stack)) - raiseTo);
+    // L03/L15: mọi nhánh số người theo raise (mỗi người bỏ độc lập với xác suất f1, tổng hợp lại = feR)
+    const f1R = Math.pow(Math.max(0, feR), 1 / nOpp), distR = pfCallerDist(f1R, nOpp);
+    const ecKR = canRaise ? pfEqByCallers(hero, board, fsR.cont, distR, IT(2500), 991 + hero[0] + Math.round(fR * 100)) : [eq];
+    const ecR = ecKR[0];
+    // pot khi bị theo: pot + bet đối thủ + raise của bạn + phần mỗi người theo thêm (người bet chỉ bù phần chênh)
+    let evRaise = -Infinity;
+    if (canRaise) { evRaise = distR[0] * (pot + bet); for (let k = 1; k <= nOpp; k++) if (distR[k]) evRaise += distR[k] * (ecKR[k - 1] * RrR * (pot + bet + raiseTo + (raiseTo - bet) + (k - 1) * raiseTo) - raiseTo); }
     res.evCall = evCall; res.evRaise = evRaise; res.canRaise = canRaise; res.raiseTo = raiseTo; res.feR = feR; res.ecR = ecR;
     const m = 0.03 * (pot + bet);
     if (evRaise > Math.max(evCall, 0) + (strong ? m : 0.1 * (pot + bet)) && (strong || evRaise > 0)) {
@@ -2237,21 +2370,23 @@ function postflop(inp) {
       // Không giả định đối thủ bỏ quá nhiều: trần = alpha (mức bỏ của người chơi cân bằng) + biên độ cho người chơi thật
       const alpha = f / (1 + f), cap = Math.min(0.9, alpha + (river ? 0.12 : 0.2) + 0.08 * (nOpp - 1));
       fs.fold = Math.min(fs.fold, cap);
-      const fe = Math.pow(fs.fold, nOpp);                       // tất cả đối thủ cùng bỏ
-      const callers = Math.max(1, Math.round((1 - fs.fold) * nOpp));
-      const ec = simulate(hero, board, Array.from({ length: Math.min(nOpp, callers) }, () => fs.cont), 2500, pfRng(77 + Math.round(f * 100) + hero[0])).equity || 0;
-      const potCalled = pot + b * (1 + Math.min(nOpp, callers));
-      const ev = fe * pot + (1 - fe) * (ec * Rr * potCalled - b);
-      if (!best || ev > best.ev) best = { f, b, fe, ec, ev, fold1: fs.fold };
+      // L15: không làm tròn số người call — cộng EV mọi nhánh 0..nOpp người theo (giả định mỗi người quyết định độc lập)
+      const dist = pfCallerDist(fs.fold, nOpp), fe = dist[0];
+      const ecK = pfEqByCallers(hero, board, fs.cont, dist, IT(2500), 77 + Math.round(f * 100) + hero[0]);
+      const ev = pfBetEV(pot, b, dist, ecK, Rr, inp.oppStacks);
+      const pc = 1 - fe, ec = pc > 0 ? dist.slice(1).reduce((a, d, k) => a + d * ecK[k], 0) / pc : ecK[0];
+      if (!best || ev > best.ev) best = { f, b, fe, ec, ev, fold1: fs.fold, dist, ecK };
     }
     // EV all-in riêng (đẩy hết stack)
     if (stack > 0) {
       const fJ = stack / pot, fs = pfFoldStats(list, board, Math.min(2, fJ));
       const cap = Math.min(0.9, fJ / (1 + fJ) + (river ? 0.12 : 0.2) + 0.08 * (nOpp - 1));
       fs.fold = Math.min(fs.fold, cap);
-      const fe = Math.pow(fs.fold, nOpp);
-      const ec = simulate(hero, board, [fs.cont], 2500, pfRng(55 + hero[0] + Math.round(fJ * 100))).equity || 0;
-      res.jam = { b: stack, fe, ec, ev: fe * pot + (1 - fe) * (ec * (pot + 2 * stack) - stack) };
+      // L03: all-in có thể bị 1..nOpp người theo; equity và pot tính riêng từng nhánh (heads-up trùng công thức cũ)
+      const dist = pfCallerDist(fs.fold, nOpp), fe = dist[0];
+      const ecK = pfEqByCallers(hero, board, fs.cont, dist, IT(2500), 55 + hero[0] + Math.round(fJ * 100));
+      const ev = pfBetEV(pot, stack, dist, ecK, 1, inp.oppStacks);
+      res.jam = { b: stack, fe, ec: ecK[0], ev, dist, ecK, approx: nOpp > 1 ? "mỗi đối thủ quyết định độc lập" : "" };
     }
     res.evCheck = evCheck; res.bestBet = best;
     const fr = best && (best.f < 0.4 ? "1/3" : best.f < 0.6 ? "1/2" : "3/4");
@@ -2468,6 +2603,16 @@ function renderKB() {
       <li>Bạn cầm A♥ trên bàn 3 lá cơ: đối thủ không thể có thùng A → bluff tốt hơn.</li>
       <li>Board có K: KK của đối thủ còn 3 tổ hợp, AK còn 12.</li></ul>
       <div class="ex">Đối thủ all-in với range QQ+, AK (${combosIn(rset("QQ+, AKs, AKo"))} tổ hợp). Bạn cầm A♠K♦ → AA còn 3, KK còn 3, QQ 6, AK còn 9 → tổng 21: hơn một nửa là AK (chia pot) chứ không phải đôi lớn. Blocker làm thay đổi hẳn quyết định.</div>`),
+    K("19. Giới hạn của app (đọc để dùng số cho đúng)", `
+      <p>App tính chính xác những gì tính được bằng toán (pot, mức cần thắng, chia pot chính/pot phụ, tỷ lệ thắng bằng mô phỏng). Phần còn lại là <b>ước lượng</b>, ghi rõ ở đây:</p>
+      <ul><li><b>Range đối thủ</b>: lấy theo vị trí và hành động công khai (ai raise, limp, call). Người thật có thể chơi khác.</li>
+      <li><b>Tỷ lệ đối thủ bỏ bài (fold equity)</b>: suy ra từ quy tắc "bài nào đủ mạnh để theo" theo cỡ bet, rồi giới hạn quanh mức của người chơi cân bằng (alpha). Chưa hiệu chỉnh bằng solver.</li>
+      <li><b>Nhiều đối thủ</b>: giả định mỗi người quyết định bỏ/theo độc lập; app cộng EV của mọi trường hợp 0, 1, 2… người theo.</li>
+      <li><b>ICM (giá trị tiền thưởng)</b>: app cộng thêm một biên độ an toàn theo giai đoạn giải (bong bóng, bàn cuối) và theo việc bạn có bị loại hay không — chưa tính ICM đầy đủ từ stack mọi người và cơ cấu giải thưởng. Gần tiền, hãy chặt hơn số app đưa một chút.</li>
+      <li><b>Bảng all-in preflop</b>: lời giải cân bằng Nash tính theo chip (có BB ante). Giải đấu không có ante thì app tự trừ ante khi tính pot.</li>
+      <li><b>Raise ≥ 60% stack → khuyên all-in</b>: quy tắc kinh nghiệm phổ biến, không phải lời giải solver.</li>
+      <li><b>Mô phỏng</b>: sai số khoảng ±1%. Tình huống sát nút (chênh dưới 2%) app ghi "SÁT NÚT" thay vì khẳng định.</li></ul>
+      <p>Vì vậy app phù hợp để <b>học tư duy và tránh sai lầm lớn</b>; không phải bản sao của phần mềm solver.</p>`),
     K("18. Bài tập nhẩm (chạm để xem đáp án)", `
       ${[["Flop: bạn có draw thùng, đối thủ all-in. Bạn trúng bao nhiêu %?", `9 outs × 4 − 1 ≈ 35% (thật ${lcPct(outsProb(9).f2)}).`],
          ["Turn: gutshot + 2 lá lớn hơn bàn (4 + 6 outs). Bao nhiêu %?", `10 × 2 ≈ 20% (thật ${lcPct(outsProb(10).t1)}), nhưng lá lớn hơn bàn có thể là outs bẩn.`],
@@ -2569,8 +2714,18 @@ function simRefill(T) {
     if (T.seats[i] && T.seats[i].stack > 0) continue;
     if (T.seats[i] && T.seats[i].hero) continue; // ghế của bạn
     if (T.others <= 0) { T.seats[i] = null; continue; }
-    const oa = simOthersAvg(T);
-    const st = Math.max(simBB(T) * 3, Math.round(oa * (0.35 + 1.4 * Math.pow(T.rng(), 1.3)) / 100) * 100);
+    // L06: chip ngoài bàn là một quỹ cố định = tổng chip giải − chip trên bàn. Người chuyển vào lấy từ quỹ đó,
+    // không bao giờ vượt quỹ; người cuối cùng nhận đúng phần còn lại → tổng chip luôn = SIM_START × N.
+    const pool = SIM_START * T.N - simTableChips(T);
+    let st;
+    if (T.others <= 1) st = pool;
+    else {
+      const oa = pool / T.others, minS = Math.min(simBB(T) * 3, Math.floor(oa / 2 / 100) * 100);
+      st = Math.round(oa * (0.35 + 1.4 * Math.pow(T.rng(), 1.3)) / 100) * 100;
+      st = Math.max(minS, Math.min(st, pool - (T.others - 1) * Math.max(minS, 100)));
+    }
+    st = Math.max(0, Math.floor(st));
+    if (st <= 0) { T.others--; T.seats[i] = null; continue; }
     T.seats[i] = simNewBot(T, st);
     T.seats[i].moved = true;
     T.others--;
@@ -2606,7 +2761,7 @@ async function simPlayHand(T, io) {
   const sbSeat = n === 2 ? T.button : nextLive(T.button);
   const bbSeat = nextLive(sbSeat);
   const H = { BB, SB, ANTE, board: [], pot: 0, players: {}, order: [], street: "preflop", log: [], sbSeat, bbSeat, button: T.button };
-  for (const i of L) H.players[i] = { seat: i, start: T.seats[i].stack, cards: null, bet: 0, total: 0, folded: false, allin: false, acted: false, lastSeq: -1, pfAct: null };
+  for (const i of L) H.players[i] = { seat: i, start: T.seats[i].stack, cards: null, bet: 0, total: 0, folded: false, allin: false, acted: false, lastSeq: -1, actCur: null, actMin: 0, pfAct: null };
   // thứ tự từ UTG
   const first = n === 2 ? T.button : nextLive(bbSeat);
   let c = first; for (let k = 0; k < n; k++) { H.order.push(c); c = nextLive(c); }
@@ -2633,7 +2788,7 @@ async function simPlayHand(T, io) {
     if (st !== "preflop") {
       const k = st === "flop" ? 3 : 1;
       for (let j = 0; j < k; j++) H.board.push(deck.pop());
-      for (const i of H.order) { const p = H.players[i]; p.bet = 0; p.acted = false; p.lastSeq = -1; }
+      for (const i of H.order) { const p = H.players[i]; p.bet = 0; p.acted = false; p.lastSeq = -1; p.actCur = null; p.actMin = 0; }
       await io.ev("board", { T, H });
     }
     const inHand = H.order.filter(i => !H.players[i].folded);
@@ -2678,12 +2833,19 @@ async function simPlayHand(T, io) {
   await io.ev("after", { T, H, bustInfo, otherK, levelUp });
 }
 
+// L04: người đã hành động chỉ được raise lại khi mức cược đã tăng thêm ít nhất một "raise đủ" so với lúc họ hành động
+// (nhiều all-in thiếu cộng dồn đủ một raise đủ cũng mở lại). Người chưa hành động ở street này luôn được raise.
+function simReopened(p, cur) {
+  if (p.actCur == null) return true;
+  return cur - p.actCur >= (p.actMin || 0) - 1e-9;
+}
 function simLegal(T, H, i) {
   const p = H.players[i], s = T.seats[i];
   const cur = Math.max(...H.order.map(j => H.players[j].bet));
   const toCall = Math.min(cur - p.bet, s.stack);
-  // chỉ được raise nếu từ lần hành động trước của mình đã có một lượt raise đủ (all-in thiếu không mở lại cược)
-  const canRaise = s.stack > cur - p.bet && p.lastSeq < H.seq;
+  // còn đối thủ nào có chip để theo không (nếu không, raise vô nghĩa: chỉ call/check)
+  const oppCanCall = H.order.some(j => j !== i && !H.players[j].folded && !H.players[j].allin);
+  const canRaise = s.stack > cur - p.bet && simReopened(p, cur) && oppCanCall;
   const minTo = cur + H.minRaise, maxTo = p.bet + s.stack;
   return { toCall, cur, canCheck: cur - p.bet <= 0, canRaise, minTo: Math.min(minTo, maxTo), maxTo, pot: H.order.reduce((a, j) => a + H.players[j].total, 0) + H.dead };
 }
@@ -2756,6 +2918,7 @@ function simApply(T, H, i, a, L) {
     }
   }
   p.acted = true; p.lastSeq = H.seq;
+  p.actCur = Math.max(...H.order.map(j => H.players[j].bet)); p.actMin = H.minRaise; // mức cược và raise tối thiểu lúc mình hành động
   if (H.street === "preflop") {
     if (a.type === "fold") p.pfAct = "fold";
     else if (a.type === "call") p.pfAct = s.stack === 0 ? "allin" : "call";
@@ -2801,27 +2964,54 @@ function simBotAct(T, H, i, L, opts) {
   const s = T.seats[i], p = H.players[i], sty = SIM_STYLES[s.style] || SIM_STYLES.reg, rng = T.rng;
   const BB = H.BB;
   if (H.street === "preflop") return simBotPre(T, H, i, L, sty, opts);
-  // ---- sau flop ----
-  const opp = H.order.filter(j => j !== i && !H.players[j].folded).length;
-  const villains = []; for (let k = 0; k < Math.min(3, opp); k++) villains.push(simAllCombos());
-  const eq = simulate(p.cards, H.board, villains, (opts && opts.iters) || 250).equity;
-  const pot = L.pot;
-  if (L.canCheck) {
-    if (eq > 0.7 && rng() < 0.75 + sty.aggr * 0.25) return { type: "raise", to: L.cur + Math.max(BB, Math.round((0.55 + 0.25 * rng()) * pot / 100) * 100) };
-    if (eq > 0.5 && rng() < sty.aggr) return { type: "raise", to: L.cur + Math.max(BB, Math.round(0.5 * pot / 100) * 100) };
-    if (opp <= 2 && rng() < sty.bluff) return { type: "raise", to: L.cur + Math.max(BB, Math.round(0.5 * pot / 100) * 100) };
-    return { type: "check" };
+  // ---- sau flop: L02 dùng CHUNG bộ não postflop() như Tra cứu/Coach; phong cách bot chỉ làm lệch chính sách chung ----
+  const inp = simPostInput(T, H, i, L, opts);
+  let r; try { r = postflop(inp); } catch (e) { r = null; }
+  if (!r || r.error) return { type: L.canCheck ? "check" : "fold" };
+  const pot = L.pot, chipsOf = x => Math.max(BB, Math.round(x * BB / 100) * 100);
+  let a;
+  switch (r.act) {
+    case "allin": a = { type: "allin" }; break;
+    case "raise": a = L.canCheck ? { type: "raise", to: L.cur + chipsOf((r.bestBet && r.bestBet.b) || inp.pot * 0.5) } : { type: "raise", to: chipsOf(r.raiseTo || inp.bet * 3) }; break;
+    case "call": a = { type: L.canCheck ? "check" : "call" }; break;
+    case "close": a = { type: L.canCheck ? "check" : rng() < 0.5 + sty.sticky * 0.5 ? "call" : "fold" }; break;
+    case "fold": a = { type: L.canCheck ? "check" : "fold" }; break;
+    case "na": a = { type: L.canCheck ? "check" : "call" }; break;
+    default: a = { type: L.canCheck ? "check" : "fold" };
   }
-  const need = L.toCall / (pot + L.toCall);
-  const eqAdj = eq - 0.12 * Math.min(1, L.toCall / Math.max(1, pot)) * (1 - sty.sticky);
-  if (eqAdj > 0.8 && L.canRaise && rng() < 0.4 + sty.aggr * 0.5) return { type: "raise", to: L.cur + Math.max(H.minRaise, Math.round(0.8 * (pot + L.toCall) / 100) * 100) };
-  if (eqAdj > need + 0.03) {
-    if (L.toCall >= s.stack * 0.6 && eqAdj > need + 0.06) return { type: "allin" };
-    return { type: "call" };
-  }
-  if (rng() < sty.sticky * 0.5 && L.toCall < s.stack * 0.3) return { type: "call" };
-  if (L.canRaise && rng() < sty.bluff * 0.25 && opp === 1) return { type: "raise", to: L.cur + Math.max(H.minRaise, Math.round((pot + L.toCall) / 100) * 100) };
-  return { type: "fold" };
+  // phong cách: thụ động → hay chỉ theo; dính → ít bỏ trước bet nhỏ; hay bluff → thỉnh thoảng bet khi không ai bet; hung hăng → raise bài mạnh
+  if (a.type === "raise" && rng() < sty.passive * 0.5) a = { type: L.canCheck ? "check" : "call" };
+  else if (a.type === "fold" && L.toCall <= pot * 0.6 && rng() < sty.sticky) a = { type: "call" };
+  else if (a.type === "check" && L.canCheck && rng() < sty.bluff) a = { type: "raise", to: L.cur + chipsOf(inp.pot * 0.5) };
+  else if (a.type === "call" && L.canRaise && r.eq > 0.6 && rng() < sty.aggr * 0.3) a = { type: "raise", to: chipsOf(Math.max(inp.bet * 3, inp.pot * 0.75)) };
+  return a;
+}
+// L02/L17: trạng thái bàn → đầu vào chung của postflop(). Range đối thủ lấy theo lịch sử công khai (ai raise/limp/call preflop),
+// KHÔNG dùng bài kín thật của đối thủ. L08: truyền đúng số đối thủ còn tranh pot.
+function simPostInput(T, H, i, L, opts) {
+  const BB = H.BB, me = H.label[i];
+  const opps = H.order.filter(j => j !== i && !H.players[j].folded);
+  const prRaise = H.order.filter(j => H.players[j].pfAct === "raise" || H.players[j].pfAct === "allin");
+  const nRaise = (H.log || []).filter(x => x.street === "preflop" && (x.type === "raise" || (x.type === "allin" && x.allin))).length;
+  const agg = opps.filter(j => prRaise.includes(j)).sort((a, b) => (H.players[b].pfAmt || 0) - (H.players[a].pfAmt || 0))[0];
+  // người chính: người vừa bet/raise ở street này, nếu không thì người raise preflop, nếu không thì người còn lại đầu tiên
+  const stAgg = (H.log || []).filter(x => x.street === H.street && x.seat !== i && opps.includes(x.seat) && ["raise", "allin", "bet"].includes(x.type)).map(x => x.seat);
+  const main = stAgg.length ? stAgg[stAgg.length - 1] : agg !== undefined ? agg : opps[0];
+  const lab = H.label[main] || "BB", mp = H.players[main] || {};
+  const how = prRaise.includes(main) ? (nRaise >= 2 && (H.log || []).filter(x => x.street === "preflop" && x.type === "raise").slice(-1).some(x => x.seat === main) ? "3bet" : "raise")
+    : prRaise.length ? "call" : mp.pfAct === "call" ? (lab === "BB" ? "check" : "limp") : "check";
+  const ord = ["SB", "BB", "UTG9", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"], rk = x => ord.indexOf(H.label[x]);
+  const streets = ["flop", "turn", "river"], si = streets.indexOf(H.street);
+  const called = (H.log || []).filter(x => x.seat === main && x.type === "call" && streets.indexOf(x.street) >= 0 && streets.indexOf(x.street) < si).length;
+  const checked = (H.log || []).filter(x => x.street === H.street && x.type === "check" && x.seat !== i).length;
+  const mine = H.players[i];
+  return {
+    hero: mine.cards, board: H.board.slice(), how, opp: lab, nOpp: Math.max(1, opps.length),
+    pot: Math.max(0.5, (L.pot - L.toCall) / BB), bet: L.toCall / BB, stack: T.seats[i].stack / BB,
+    oppStacks: opps.map(j => (T.seats[j].stack + H.players[j].bet) / BB).sort((a, b) => b - a),
+    ip: opps.every(j => rk(i) > rk(j)), called, checked, oppAllin: opps.every(j => H.players[j].allin),
+    heroHow: mine.pfAct === "raise" || mine.pfAct === "allin" ? "raise" : mine.pfAct === "call" ? "call" : "check", heroPos: me, iters: (opts && opts.iters) || 400
+  };
 }
 
 // Ánh xạ ván bài sang dạng mà bộ phương án (decide) hiểu
@@ -2832,7 +3022,7 @@ function simDecideInput(T, H, i) {
   const myIdx = PL.indexOf(me);
   for (const j of H.order) {
     const lab = H.label[j]; if (!lab) continue;
-    stacks[lab] = Math.max(1, Math.round(H.players[j].start / BB * 10) / 10);
+    stacks[lab] = Math.round(H.players[j].start / BB * 1000) / 1000; // L10: giữ đúng số chip (0,4BB vẫn là 0,4BB), chỉ làm tròn khi hiển thị
     if (H.players[j].pfAct === "raise" && H.players[j].pfAmt) sizes[lab] = H.players[j].pfAmt;
     if (j === i) continue;
     const a = H.players[j].pfAct;
@@ -2845,7 +3035,10 @@ function simDecideInput(T, H, i) {
   // cùng một bộ não với Tra cứu/Luyện tập: truyền đủ mức raise và việc bạn đã limp
   const heroLimp = H.players[i].pfAct === "call" && !PL.slice(0, myIdx).some(q => acts[q] === "raise" || acts[q] === "allin");
   const heroCalled = H.players[i].pfAct === "call" && PL.slice(0, myIdx).some(q => acts[q] === "raise" || acts[q] === "allin");
-  return { max: H.max, hero: me, hand: classOf(H.players[i].cards[0], H.players[i].cards[1]), stack: stacks[me], acts, stacks, sizes, heroLimp, heroCalled, style: "normal",
+  // L07: chip bạn đã đặt ở preflop (để biết bạn đang bị 3-bet/4-bet) + nhật ký hành động preflop có thứ tự; L09: ante thực tế của ván
+  const heroIn = Math.round(H.players[i].bet / BB * 1000) / 1000;
+  const log = (H.log || []).filter(x => x.street === "preflop").map(x => ({ pos: H.label[x.seat], type: x.type, to: Math.round(x.to / BB * 100) / 100, allin: x.allin }));
+  return { max: H.max, hero: me, hand: classOf(H.players[i].cards[0], H.players[i].cards[1]), stack: stacks[me], acts, stacks, sizes, heroLimp, heroCalled, heroIn, log, ante: (H.ANTE || 0) / BB, style: "normal",
     phase: autoPhase(N, R, T.pay.P, T.size) || "late", heroCards: H.players[i].cards };
 }
 function simBotPre(T, H, i, L, sty, opts) {
@@ -3662,7 +3855,7 @@ function update() {
     if (MY.key !== myKey) { MY = { key: myKey, a: null }; }
     if (MY_PENDING) { MY.a = MY_PENDING; MY_PENDING = null; setTimeout(update, 0); } // vẽ lại bàn (pot, stack) theo hành động vừa khôi phục
     const heroCalled = MY.a === "call" && PLk.slice(0, hik).some(q => ["raise", "allin"].includes(st.acts[q]));
-    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: pfHero() || heroCardsFor(hand), iters: 30000, heroLimp: heroLimped(), heroCalled });
+    const r = decide({ hero: st.hero, hand, stack: st.stack, acts: st.acts, stacks: st.stacks, sizes: st.sizes, max: st.max, style: st.style, phase: st.phase, heroCards: pfHero() || heroCardsFor(hand), iters: 30000, heroLimp: heroLimped(), heroCalled, heroIn: MY.a === "raise" && st.sizes[st.hero] ? st.sizes[st.hero] : 0 });
     LAST = { r, hand, key: JSON.stringify([st.hero, hand, st.stack, st.acts, st.stacks, st.sizes, st.max, st.phase, st.style, heroCalled]) };
     renderMyAct();
     showVerdict(r, hand.replace("T", "10"), pfHero() || heroCardsFor(hand));
@@ -4001,7 +4194,7 @@ function sitToSt(t) {
   const acts = {}, sizes = {}, pre = t.preflop || {};
   for (const p in pre) { if (p === t.hero || !pre[p]) continue; let a = pre[p].a; const amt = +pre[p].amt || 0; if (a === "raise" && amt > 0 && amt < 1.5) a = "call"; acts[p] = a; if (a === "raise" && amt) sizes[p] = amt; }
   const hc = (t.heroCards || []).map(normCard);
-  return { hero: t.hero, hand: hc.length === 2 && hc[0] != null && hc[1] != null ? classOf(hc[0], hc[1]) : "", heroCards: hc, stack: t.stack, acts, sizes, stacks: Object.assign({}, t.stacks, { [t.hero]: t.stack }), max: t.max, phase: t.phase, style: "normal", heroCalled: !!(pre[t.hero] && pre[t.hero].a === "call") && (t.max === 9 ? POS9 : POS).slice(0, (t.max === 9 ? POS9 : POS).indexOf(t.hero)).some(q => ["raise", "allin"].includes(acts[q])), heroLimp: !!(pre[t.hero] && pre[t.hero].a === "call") && !(t.max === 9 ? POS9 : POS).slice(0, (t.max === 9 ? POS9 : POS).indexOf(t.hero)).some(q => ["raise", "allin"].includes(acts[q])), iters: 3000 };
+  return { hero: t.hero, hand: hc.length === 2 && hc[0] != null && hc[1] != null ? classOf(hc[0], hc[1]) : "", heroCards: hc, stack: t.stack, acts, sizes, stacks: Object.assign({}, t.stacks, { [t.hero]: t.stack }), max: t.max, phase: t.phase, style: "normal", heroIn: pre[t.hero] && pre[t.hero].a === "raise" && +pre[t.hero].amt > 0 ? +pre[t.hero].amt : 0, heroCalled: !!(pre[t.hero] && pre[t.hero].a === "call") && (t.max === 9 ? POS9 : POS).slice(0, (t.max === 9 ? POS9 : POS).indexOf(t.hero)).some(q => ["raise", "allin"].includes(acts[q])), heroLimp: !!(pre[t.hero] && pre[t.hero].a === "call") && !(t.max === 9 ? POS9 : POS).slice(0, (t.max === 9 ? POS9 : POS).indexOf(t.hero)).some(q => ["raise", "allin"].includes(acts[q])), iters: 3000 };
 }
 const BOOK_CACHE = {};
 function renderBook(HL) {
@@ -4038,7 +4231,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.12";
+var VER_RG = "3.13";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -4242,19 +4435,10 @@ function coachHint() {
     } catch (e) { el.hidden = true; }
   } else {
     try {
-      const BB = H.BB, opps = H.order.filter(j => j !== 0 && !H.players[j].folded);
-      const st_ = H.log.filter(x => x.street === H.street);
-      const aggr = st_.filter(x => x.seat !== 0 && opps.includes(x.seat) && (x.type === "raise" || x.type === "allin" || x.type === "bet")).map(x => x.seat);
-      const pfR = opps.filter(j => H.players[j].pfAct === "raise" || H.players[j].pfAct === "allin");
-      const main = aggr.length ? aggr[aggr.length - 1] : pfR.length ? pfR[pfR.length - 1] : opps[0];
-      const checked = st_.filter(x => x.type === "check" && opps.includes(x.seat)).length;
-      const lab = H.label[main] || "BB";
-      const called = new Set(H.log.filter(x => x.seat === main && x.type === "call" && x.street !== "preflop" && x.street !== H.street).map(x => x.street)).size;
-      const how = H.players[main].pfAct === "raise" || H.players[main].pfAct === "allin" ? "raise" : lab === "BB" && !pfR.length ? "check" : "call";
-      const heroHow = p.pfAct === "raise" ? "raise" : p.pfAct === "call" ? "call" : "check";
-      const PO = ["SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "HJ", "CO", "BTN"];
-      const after = opps.every(j => PO.indexOf(H.label[j]) < PO.indexOf(H.label[0]));
-      const r = postflop({ hero: p.cards, board: H.board, how, opp: lab, nOpp: Math.min(4, opps.length), pot: Math.max(0.5, (L.pot - L.toCall) / BB), bet: L.toCall / BB, stack: T.seats[0].stack / BB, ip: after, iters: 5000, checked, called, heroHow, heroPos: H.label[0], heroAgg: heroHow === "raise", rangeIters: 40 });
+      // một bộ não: Coach dùng đúng adapter của bot (simPostInput) rồi gọi postflop()
+      const BB = H.BB, inp = simPostInput(T, H, 0, L, { iters: 5000 });
+      inp.heroAgg = inp.heroHow === "raise"; inp.rangeIters = 40;
+      const r = postflop(inp);
       r.pot = Math.max(0.5, (L.pot - L.toCall) / BB); r.facing = L.toCall / BB;
       const dt = typeof hdDetail === "function" ? hdDetail(r) : "";
       el.innerHTML = `<b>Coach: ${r.title}</b> <span class="foot">· ${r.made.name}</span>${dt ? `<div class="foot coach-num">${dt}</div>` : ""}`;
@@ -4486,13 +4670,13 @@ function pfAuto() {
     const inP = others.filter(p => p === opp || (["call", "allin"].includes(actOf(st, p)) && (heroAllin ? true : seatsAfter(st.hero).includes(p) || rz.length)));
     const dead2 = (["SB", "BB"].filter(b => b !== st.hero && !inP.includes(b)).reduce((t, b) => t + (b === "SB" ? 0.5 : 1), 0)) + 1;
     const pot2 = Math.round(10 * (size + inP.reduce((t, p) => t + Math.min(size, st.stacks[p] || 25), 0) + dead2)) / 10;
-    return { opp, how, heroHow, size, players: [st.hero, ...inP.filter((p, i, A) => A.indexOf(p) === i)], n: Math.min(4, inP.length), pot: pot2, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10), allin: true };
+    return { opp, how, heroHow, size, players: [st.hero, ...inP.filter((p, i, A) => A.indexOf(p) === i)], n: Math.min(8, inP.length), pot: pot2, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10), allin: true };
   }
   const extra = new Set(callsAfter.concat(limps).concat(before.filter(p => actOf(st, p) === "call" && rz.length)).filter(p => p !== opp));
   const inPot = new Set([opp, ...extra]);
   const dead = (["SB", "BB"].filter(b => b !== st.hero && !inPot.has(b)).reduce((t, b) => t + (b === "SB" ? 0.5 : 1), 0)) + 1;
   const pot = Math.round(((2 + extra.size) * size + dead) * 10) / 10;
-  return { opp, how, heroHow, size, players: [st.hero, opp, ...extra], n: Math.min(4, 1 + extra.size), pot, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10) };
+  return { opp, how, heroHow, size, players: [st.hero, opp, ...extra], n: Math.min(8, 1 + extra.size), pot, stk: Math.max(0, Math.round((st.stack - size) * 10) / 10) };
 }
 function pfVal(k) { return PF.ov[k] !== undefined ? PF.ov[k] : pfAuto()[k]; }
 // ---------- cả ván: board trên bàn, hành động từng street ----------
@@ -4547,7 +4731,7 @@ function hdDecide(s, mode, gto) {
   let called = 0; for (let t = 1; t < s; t++) { const y = HD.post[t][opp]; if (y && y.a === "call") called++; }
   const oppAllin = opps.every(p => hdStackOf(p, s) - (consider.includes(p) ? C[p] || 0 : 0) <= 0);
   const rg = hdRngOf(opp, s);
-  const inp = { hero, board: hdBoardFor(s), how, opp, nOpp: Math.min(4, opps.length), pot, bet: Math.min(facing, stack || facing), stack, ip, iters: 6000, checked, called, oppAllin };
+  const inp = { hero, board: hdBoardFor(s), how, opp, nOpp: Math.min(8, opps.length), pot, bet: Math.min(facing, stack || facing), stack, ip, iters: 6000, checked, called, oppAllin, oppStacks: opps.map(p => Math.max(0, hdStackOf(p, s))).sort((a, b) => b - a) };
   if (rg === "cards" && HD.show.p === opp && HD.show.cards.length === 2) inp.oppCards = HD.show.cards.slice();
   else if (rg && rg !== "cards") inp.oppCat = rg;
   if (gto) Object.assign(inp, { heroHow: pfVal("heroHow"), heroPos: H, heroAgg: ["raise", "3bet"].includes(pfVal("heroHow")), rangeIters: 50 });
@@ -5230,7 +5414,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.12 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.13 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
