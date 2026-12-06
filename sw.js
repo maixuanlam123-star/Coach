@@ -1,5 +1,5 @@
 // Poker Coach: cho phép cài lên màn hình chính và dùng khi không có mạng
-const CACHE = "poker-coach-202612061630";
+const CACHE = "poker-coach-202612061830";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -13,7 +13,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
   // trang chính: lấy bản mới khi có mạng, mất mạng thì dùng bản đã lưu
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put("./index.html", c)); return r; }).catch(() => caches.match("./index.html")));
+    // A23: chỉ lưu khi tải thành công (r.ok) — lỗi 404/500 không được ghi đè bản app đã lưu để dùng khi mất mạng
+    e.respondWith(fetch(req).then(r => { if (r && r.ok && r.type === "basic") { const c = r.clone(); caches.open(CACHE).then(x => x.put("./index.html", c)); return r; } return caches.match("./index.html").then(h => h || r); }).catch(() => caches.match("./index.html")));
     return;
   }
   // phông chữ và file tĩnh: dùng bản đã lưu, đồng thời cập nhật ngầm
