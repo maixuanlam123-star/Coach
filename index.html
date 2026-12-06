@@ -348,22 +348,6 @@ table.pay tr.hit td { background: rgba(245,196,81,.15); color: var(--gold); font
 .ask-hint .h { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); font-weight: 700; }
 .ask-hint .h.ok { border-color: rgba(45,212,167,.55); color: var(--accent); } .ask-hint .h.no { border-color: rgba(248,113,113,.55); color: #fca5a5; border-style: dashed; }
 .ask-hint .say { flex-basis: 100%; color: var(--muted); } .ask-hint .say b { color: var(--ink); }
-.ask-pick { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 10px; background: rgba(255,255,255,.02); }
-.ask-pick > summary { cursor: pointer; font-weight: 800; font-size: 13.5px; padding: 4px 0; list-style: none; } .ask-pick > summary::-webkit-details-marker { display: none; }
-.ask-pick > summary::after { content: " ▾"; color: var(--muted); } .ask-pick[open] > summary::after { content: " ▴"; }
-.pk-head { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-.pk-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.pk-from { padding: 4px 9px; font-size: 12px; min-height: 0; }
-.pk-ranks { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; margin-top: 4px; }
-.pk-ranks button { padding: 0; height: 34px; border-radius: 7px; border: 1px solid var(--line); background: #f4f1e8; color: #111827; font: 800 15px/1 var(--font-display); }
-.pk-ranks button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,196,81,.45); }
-.pk-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; } .pk-seg.pk-pos { grid-template-columns: repeat(4, 1fr); }
-.pk-seg button, .pk-st button { padding: 8px 2px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: 700 13px/1 var(--font-body); }
-.pk-seg button[aria-pressed="true"], .pk-st button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--bg2)); border-color: var(--accent); color: var(--accent); }
-.pk-st { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 4px; }
-.pk-st input { min-width: 0; grid-column: span 2; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: 700 13px var(--font-body); }
-.pk-suit-off { display: none !important; }
-@media (min-width: 600px) { .pk-seg.pk-pos { grid-template-columns: repeat(8, 1fr); } .pk-st { grid-template-columns: repeat(12, 1fr); } }
 .ask-head { margin-top: 10px; font: 700 15px/1.3 var(--font-body); } .ask-head small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
 .ask-hand { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .ask-hand > b { display: block; padding: 6px 10px; background: rgba(255,255,255,.04); font: 700 14px var(--font-body); }
@@ -825,6 +809,14 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 
 .hd-adv > summary { color: var(--gold); }
 
+.tool-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tool-row .qbtn { padding: 9px 10px; border-color: rgba(245,196,81,.38); background: linear-gradient(180deg, rgba(245,196,81,.10), rgba(245,196,81,.03)), var(--surface); align-items: center; text-align: center; }
+.tool-row .qbtn::after { content: none; }
+.tool-row .qbtn .qt { padding: 0; font-size: 13.5px; white-space: nowrap; }
+.tool-row .qbtn .qs { padding: 0; font-size: 11.5px; }
+.tool-row .qbtn[aria-pressed="true"] { border-color: var(--gold); background: linear-gradient(180deg, rgba(245,196,81,.24), rgba(245,196,81,.08)), var(--surface); box-shadow: 0 0 0 2px rgba(245,196,81,.25); }
+.tool-hide { display: none !important; }
+#img-btn { display: none; } .img-row:has(#img-msg:empty) { display: none; }
 .save-row { display: flex; gap: 6px; } .save-row .btn { flex: none; width: auto; padding: 9px 12px; font-size: 13px; }
 .auto-save { flex: none; align-self: center; font-size: 12px; color: var(--muted); padding: 0 4px; white-space: nowrap; } .auto-save.on { color: var(--green, #3ddc97); }
 .save-row input { flex: 1; min-width: 0; background: var(--surface2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
@@ -985,23 +977,18 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
       <div><b>Cách dùng:</b> chạm ghế <span style="color:var(--gold);font-weight:700">BẠN</span> để chọn bài, số ghế, bàn 8/9, stack; chạm ghế đang giữ nút D (người chia bài) → "Đặt nút D ở ghế này", app tự tính vị trí; hết ván bấm "Ván tiếp" → chạm từng ghế khác để nhập hành động → chạm giữa bàn để nhập flop, turn, river, chọn street trên bàn rồi chạm ghế để nhập check/bet/call. Phương án hiện ở khung trên cùng; tóm tắt cả ván ở mục bên dưới.</div>
     </div>
 
-    <div class="save-row"><span class="auto-save" id="hand-save">✓ Tự lưu</span><input id="hand-note" placeholder="Ghi chú cho ván này (tự lưu): vd 'app khuyên sai?'" maxlength="200"></div>
+    <!-- 1 hàng 3 công cụ: Ghi chú · Đọc ảnh · Hỏi Coach (tiêu đề vàng), chạm để mở -->
+    <div class="tool-row" id="tool-row">
+      <button type="button" class="qbtn tool" id="tl-note" aria-pressed="false"><span class="qt">📝 Ghi chú</span><span class="qs" id="tl-note-s">✓ Tự lưu</span></button>
+      <button type="button" class="qbtn tool" id="tl-img"><span class="qt">📷 Đọc ảnh</span><span class="qs">từ ảnh chụp bàn</span></button>
+      <button type="button" class="qbtn tool" id="tl-ask" aria-pressed="false"><span class="qt">🎤 Hỏi Coach</span><span class="qs">bài · vị trí · BB</span></button>
+    </div>
+    <div class="save-row tool-hide" id="save-row"><span class="auto-save" id="hand-save">✓ Tự lưu</span><input id="hand-note" placeholder="Ghi chú cho ván này (tự lưu): vd 'app khuyên sai?'" maxlength="200"></div>
     <div class="img-row" id="img-row" hidden><button type="button" class="btn img-btn" id="img-btn">📷 Nhập tình huống từ ảnh chụp màn hình</button><input type="file" id="img-in" accept="image/*" hidden><div class="foot" id="img-msg"></div></div>
-    <div class="panel ask" id="ask-panel">
+    <div class="panel ask tool-hide" id="ask-panel">
       <div class="lbl">Hỏi Coach · nói hoặc gõ: bài · vị trí · số BB</div>
       <div class="ask-row"><input id="ask-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="vd: A10 UTG 25BB"><button class="btn ask-mic" id="ask-mic" type="button" aria-label="Nói câu hỏi">🎤</button><button class="btn primary" id="ask-go" type="button">Hỏi</button></div>
       <div class="ask-hint" id="ask-hint"></div>
-      <details class="ask-pick" id="ask-pick" open>
-        <summary>Chọn nhanh <span class="foot">chạm để chọn · đủ 3 mục app tự hỏi</span></summary>
-        <div class="pk-head"><span class="pk-lbl">Bài</span><button type="button" class="btn pk-from" id="pk-from">↺ Lấy từ bàn</button></div>
-        <div class="pk-ranks" id="pk-r1" data-k="r1"></div>
-        <div class="pk-ranks" id="pk-r2" data-k="r2"></div>
-        <div class="pk-seg" id="pk-suit"><button type="button" data-v="s">Đồng chất</button><button type="button" data-v="o">Khác chất</button><button type="button" data-v="">Cả hai</button></div>
-        <div class="pk-head"><span class="pk-lbl">Vị trí</span></div>
-        <div class="pk-seg pk-pos" id="pk-pos"></div>
-        <div class="pk-head"><span class="pk-lbl">Số BB</span></div>
-        <div class="pk-st" id="pk-st"></div>
-      </details>
       <div class="chips ask-ex" id="ask-ex"><span class="foot">Nói thử:</span><button>át mười đồng chất CO 18 bb</button><button>hai con bảy small blind 12 bb</button><button>AQo bát tơn 60 bb</button></div>
       <div id="ask-out"></div>
     </div>
@@ -1067,7 +1054,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.24</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.25</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -3718,7 +3705,7 @@ function newTable() {
   if (typeof PF !== "undefined") { PF.board = []; PF.ov = {}; PF.key = ""; }
   if (typeof HD !== "undefined") { HD.street = 0; HD.post = { 1: {}, 2: {}, 3: {} }; HD.rng = { 1: {}, 2: {}, 3: {} }; HD.show = { p: null, cards: [] }; }
   if (typeof MY !== "undefined") MY.a = null;
-  const n = document.getElementById("hand-note"); if (n) n.value = "";
+  const n = document.getElementById("hand-note"); if (n) n.value = ""; if (window.syncNoteTool) syncNoteTool();
   saveState();
 }
 // ván đang mở (để mở lại app thì quay về đúng ván đó, không phải ván mẫu)
@@ -4819,7 +4806,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.24";
+var VER_RG = "3.25";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -6118,26 +6105,10 @@ function askRun(text) {
     askAI(sum).then(t => { if (box.isConnected) box.innerHTML = `<b>Hướng dẫn cách chơi (AI${CLAUDE_TXT ? " · Claude" : " · Gemini"})</b>${esc(t)}<div class="foot" style="margin-top:6px;white-space:normal">AI chỉ diễn giải số của app; phương án và con số ở trên mới là kết quả tính.</div>`; },
       e => { if (box.isConnected) box.innerHTML = `<b>Hướng dẫn cách chơi</b>${askGuide(pl)}\n\n<span class="foot">AI chưa trả lời được (${esc(e.message)}), đây là tóm tắt từ số của app.</span>`; }); }
 }
-// Menu nhập thông minh: chọn bài / vị trí / số BB bằng nút (đồng bộ 2 chiều với ô chữ và giọng nói); đủ 3 mục → tự hỏi
-const PK = { r1: null, r2: null, suit: "", pos: null, stack: null };
-const PK_R = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"], PK_POS = ["UTG", "UTG+1", "MP", "HJ", "CO", "BTN", "SB", "BB"], PK_ST = [8, 10, 12, 15, 20, 25, 30, 40, 60, 100];
-const rLab = r => r === "T" ? "10" : r;
-function pkText() { const parts = []; if (PK.r1 && PK.r2) parts.push(rLab(PK.r1) + rLab(PK.r2) + (PK.r1 !== PK.r2 ? PK.suit : "")); if (PK.pos) parts.push(PK.pos); if (PK.stack) parts.push(String(PK.stack).replace(".", ",") + "BB"); return parts.join(" "); }
-function pkFromParse(q) {
-  if (q.hands.length) { const h = q.hands[0]; PK.r1 = h[0]; PK.r2 = h[1]; PK.suit = h.length === 2 ? "" : q.hands.length > 1 ? "" : h[2]; }
-  if (q.pos) PK.pos = q.pos; if (q.stack) PK.stack = q.stack;
-}
-function pkRender() {
-  const sel = (el, v) => el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
-  sel(document.getElementById("pk-r1"), PK.r1); sel(document.getElementById("pk-r2"), PK.r2); sel(document.getElementById("pk-suit"), PK.suit);
-  sel(document.getElementById("pk-pos"), PK.pos); sel(document.getElementById("pk-st"), PK.stack);
-  document.getElementById("pk-suit").classList.toggle("pk-suit-off", !!PK.r1 && PK.r1 === PK.r2);
-  const si = document.getElementById("pk-st-in"); if (document.activeElement !== si) si.value = PK.stack && !PK_ST.includes(PK.stack) ? PK.stack : "";
-}
 // dòng "app hiểu là…" dưới ô nhập: xanh = đã có, đỏ gạch = còn thiếu
 function askHint(text, heard) {
   const q = askParse(text), el = document.getElementById("ask-hint");
-  if (!text.trim() && !heard) { el.innerHTML = `<span class="foot">Gõ, nói 🎤 hoặc chọn nhanh bên dưới: <b>bài · vị trí · số BB</b></span>`; return q; }
+  if (!text.trim() && !heard) { el.innerHTML = `<span class="foot">Gõ hoặc bấm 🎤 nói: <b>bài · vị trí · số BB</b></span>`; return q; }
   const hand = q.hands.length ? (q.hands.length > 1 ? q.hands[0].slice(0, 2).replace("T", "10") + " (cả hai)" : q.hands[0].replace("T", "10")) : null;
   el.innerHTML = (heard ? `<span class="say">🎤 Nghe được: <b>“${esc(heard)}”</b></span>` : "") +
     `<span class="h ${hand ? "ok" : "no"}">${hand ? "Bài " + hand : "Thiếu bài"}</span><span class="h ${q.pos ? "ok" : "no"}">${q.pos ? q.pos : "Thiếu vị trí"}</span><span class="h ${q.stack ? "ok" : "no"}">${q.stack ? bbTxt(q.stack) + "BB" : "Số BB? (tạm 25)"}</span>` +
@@ -6146,32 +6117,12 @@ function askHint(text, heard) {
 }
 (function initAsk() {
   const inp = document.getElementById("ask-in"), go = () => { const v = inp.value.trim(); if (v) { askHint(v); askRun(v); } };
-  let autoT = 0; const auto = () => { clearTimeout(autoT); autoT = setTimeout(() => { const q = askParse(inp.value); if (!q.missing.includes("hand") && !q.missing.includes("pos") && !q.missing.includes("stack")) go(); }, 350); };
   document.getElementById("ask-go").onclick = go;
   inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-  inp.addEventListener("input", () => { const q = askHint(inp.value); pkFromParse(q); pkRender(); });
-  document.querySelectorAll("#ask-ex button").forEach(b => b.onclick = () => { inp.value = b.textContent; const q = askHint(inp.value); pkFromParse(q); pkRender(); go(); });
-  // nút chọn nhanh
-  const mk = (id, vals, lab) => { document.getElementById(id).innerHTML = vals.map(v => `<button type="button" data-v="${v}">${lab ? lab(v) : v}</button>`).join(""); };
-  mk("pk-r1", PK_R, rLab); mk("pk-r2", PK_R, rLab); mk("pk-pos", PK_POS); mk("pk-st", PK_ST);
-  document.getElementById("pk-st").insertAdjacentHTML("beforeend", `<input id="pk-st-in" type="number" inputmode="decimal" min="1" max="500" step="0.5" placeholder="số khác">`);
-  const pick = () => { inp.value = pkText(); askHint(inp.value); pkRender(); auto(); };
-  document.getElementById("pk-r1").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.r1 = b.dataset.v; pick(); };
-  document.getElementById("pk-r2").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.r2 = b.dataset.v; pick(); };
-  document.getElementById("pk-suit").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.suit = b.dataset.v; pick(); };
-  document.getElementById("pk-pos").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.pos = b.dataset.v; pick(); };
-  document.getElementById("pk-st").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.stack = +b.dataset.v; pick(); };
-  document.getElementById("pk-st-in").oninput = e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (v > 0 && v <= 500) { PK.stack = v; inp.value = pkText(); askHint(inp.value); pkRender(); auto(); } };
-  // lấy bài / vị trí / stack đang nhập trên bàn Tra cứu
-  document.getElementById("pk-from").onclick = () => {
-    const h = handStr(); if (h) { PK.r1 = h[0]; PK.r2 = h[1]; PK.suit = h.length === 3 ? h[2] : ""; }
-    PK.pos = st.hero; PK.stack = st.stack; pick();
-    if (!h) notify("Chưa chọn bài trên bàn: chạm ghế BẠN để chọn, hoặc chọn bài ở đây");
-  };
-  const pk = document.getElementById("ask-pick"); try { if (localStorage.getItem("coach-ask-pick") === "0") pk.open = false; } catch (e) {}
-  pk.addEventListener("toggle", () => { try { localStorage.setItem("coach-ask-pick", pk.open ? "1" : "0"); } catch (e) {} });
-  askHint(""); pkRender();
-  // nói (Web Speech, tiếng Việt): hiện "đang nghe", chữ nghe được, rồi tự hỏi; thiếu mục nào thì mở chọn nhanh để bổ sung
+  inp.addEventListener("input", () => askHint(inp.value));
+  document.querySelectorAll("#ask-ex button").forEach(b => b.onclick = () => { inp.value = b.textContent; go(); });
+  askHint("");
+  // nói (Web Speech, tiếng Việt): hiện "đang nghe", chữ nghe được, rồi tự hỏi; thiếu bài/vị trí thì báo để nói/gõ thêm
   const mic = document.getElementById("ask-mic"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { mic.hidden = true; document.getElementById("ask-ex").querySelector(".foot").textContent = "Máy/trình duyệt này không hỗ trợ nói (dùng Chrome). Ví dụ:"; return; }
   let rec = null;
@@ -6187,14 +6138,31 @@ function askHint(text, heard) {
       got = true;
       const alts = [...res].map(a => a.transcript), score = a => { const q = askParse(a); return 3 - q.missing.length; };
       const best = alts.slice().sort((a, b) => score(b) - score(a))[0] || "";
-      inp.value = best; const q = askHint(best, best); pkFromParse(q); pkRender();
-      if (q.missing.includes("hand") || q.missing.includes("pos")) { document.getElementById("ask-pick").open = true; notify("Chưa đủ thông tin: chọn thêm phần còn thiếu ở Chọn nhanh"); }
+      inp.value = best; const q = askHint(best, best);
+      if (q.missing.includes("hand") || q.missing.includes("pos")) notify(`Chưa nghe được ${[q.missing.includes("hand") ? "bài" : "", q.missing.includes("pos") ? "vị trí" : ""].filter(Boolean).join(" và ")}: bấm 🎤 nói lại hoặc gõ thêm vào ô`);
       else askRun(best);
     };
-    rec.onerror = e => { got = true; document.getElementById("ask-hint").innerHTML = `<span class="say">🎤 ${e.error === "not-allowed" || e.error === "service-not-allowed" ? "Chưa cho phép micro: bấm biểu tượng ổ khoá cạnh địa chỉ trang → Micro → Cho phép." : e.error === "no-speech" ? "Không nghe thấy gì, bấm 🎤 và nói lại." : e.error === "network" ? "Nhận giọng nói cần mạng: kiểm tra kết nối." : "Không nghe rõ (" + esc(e.error) + "), thử lại hoặc chọn nhanh."}</span>`; };
+    rec.onerror = e => { got = true; document.getElementById("ask-hint").innerHTML = `<span class="say">🎤 ${e.error === "not-allowed" || e.error === "service-not-allowed" ? "Chưa cho phép micro: bấm biểu tượng ổ khoá cạnh địa chỉ trang → Micro → Cho phép." : e.error === "no-speech" ? "Không nghe thấy gì, bấm 🎤 và nói lại." : e.error === "network" ? "Nhận giọng nói cần mạng: kiểm tra kết nối." : "Không nghe rõ (" + esc(e.error) + "), thử lại hoặc gõ."}</span>`; };
     rec.onend = () => { mic.classList.remove("on"); rec = null; if (!got) askHint(inp.value); };
     mic.classList.add("on"); try { rec.start(); } catch (e) { mic.classList.remove("on"); rec = null; }
   };
+})();
+
+// ---- hàng công cụ Tra cứu: Ghi chú · Đọc ảnh · Hỏi Coach ----
+(function initTools() {
+  const note = document.getElementById("hand-note"), sr = document.getElementById("save-row"), tn = document.getElementById("tl-note"), ns = document.getElementById("tl-note-s");
+  const ap = document.getElementById("ask-panel"), ta = document.getElementById("tl-ask");
+  const noteSum = () => { const v = note.value.trim(); ns.textContent = v ? v : document.getElementById("hand-save").textContent || "✓ Tự lưu"; };
+  const showNote = on => { sr.classList.toggle("tool-hide", !on); tn.setAttribute("aria-pressed", String(on)); };
+  tn.onclick = () => { const on = sr.classList.contains("tool-hide"); showNote(on); if (on) setTimeout(() => note.focus(), 50); };
+  note.addEventListener("input", noteSum); new MutationObserver(noteSum).observe(document.getElementById("hand-save"), { childList: true, characterData: true, subtree: true });
+  window.syncNoteTool = () => { noteSum(); if (note.value.trim()) showNote(true); }; // gọi khi mở ván có ghi chú
+  noteSum(); if (note.value.trim()) showNote(true);
+  document.getElementById("tl-img").onclick = () => { document.getElementById("img-row").hidden = false; document.getElementById("img-btn").click(); };
+  const setAsk = (on, save) => { ap.classList.toggle("tool-hide", !on); ta.setAttribute("aria-pressed", String(on)); if (save) { try { localStorage.setItem("coach-ask-open", on ? "1" : "0"); } catch (e) {} } };
+  ta.onclick = () => { const on = ap.classList.contains("tool-hide"); setAsk(on, true); if (on) setTimeout(() => ap.scrollIntoView({ behavior: "smooth", block: "nearest" }), 30); };
+  let open = false; try { open = localStorage.getItem("coach-ask-open") === "1"; } catch (e) {}
+  setAsk(open, false);
 })();
 
 // ---------- Sổ ván: lưu tình huống + lời khuyên của app để xuất cho Claude kiểm tra ----------
@@ -6304,7 +6272,7 @@ function panelKey(lbl) { return lbl.childNodes[0] ? lbl.childNodes[0].textConten
 function initFold() {
   const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   document.querySelectorAll(".panel").forEach(pn => {
-    if (pn.classList.contains("popup-panel")) return;
+    if (pn.classList.contains("popup-panel") || pn.id === "ask-panel") return; // Hỏi Coach mở/đóng bằng ô trên hàng công cụ
     const head = pn.firstElementChild; if (!head) return;
     const lbl = head.classList.contains("lbl") ? head : head.classList.contains("row") && head.firstElementChild && head.firstElementChild.classList.contains("lbl") ? head.firstElementChild : null;
     if (!lbl || pn.children.length < 2) return;
@@ -6339,7 +6307,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.24 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.25 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
@@ -6377,7 +6345,7 @@ else if (location.hash === "#tien-do") setTab("prog");
 setTimeout(() => {
   if (/tinh-huong=/.test(location.hash)) return loadFromHash();
   try { const id = localStorage.getItem("coach-cur"), h = id && HANDS.get().find(x => x.id === id);
-    if (h) { const t = JSON.parse(JSON.stringify(h.sit)); if (h.my && !(t.preflop || {})[t.hero]) (t.preflop = t.preflop || {})[t.hero] = { a: h.my }; applySituation(t); CUR_HID = h.id; const n = document.getElementById("hand-note"); if (n) n.value = h.note || ""; } } catch (e) {}
+    if (h) { const t = JSON.parse(JSON.stringify(h.sit)); if (h.my && !(t.preflop || {})[t.hero]) (t.preflop = t.preflop || {})[t.hero] = { a: h.my }; applySituation(t); CUR_HID = h.id; const n = document.getElementById("hand-note"); if (n) n.value = h.note || ""; if (window.syncNoteTool) syncNoteTool(); } } catch (e) {}
 }, 0);
 addEventListener("hashchange", loadFromHash);
 </script>
