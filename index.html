@@ -343,7 +343,27 @@ table.pay tr.hit td { background: rgba(245,196,81,.15); color: var(--gold); font
 .ask-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
 .ask-row input { min-width: 0; font: 600 16px/1.2 var(--font-body); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); }
 .ask-mic.on { background: var(--bad); color: #fff; animation: pulse 1s infinite; } @keyframes pulse { 50% { opacity: .6; } }
-.ask-ex { margin-top: 6px; } .ask-ex button { font-size: 12px; padding: 5px 9px; }
+.ask-ex { margin-top: 6px; align-items: center; } .ask-ex button { font-size: 12px; padding: 5px 9px; } .ask-ex .foot { font-size: 11.5px; }
+.ask-hint { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 12.5px; align-items: center; }
+.ask-hint .h { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); font-weight: 700; }
+.ask-hint .h.ok { border-color: rgba(45,212,167,.55); color: var(--accent); } .ask-hint .h.no { border-color: rgba(248,113,113,.55); color: #fca5a5; border-style: dashed; }
+.ask-hint .say { flex-basis: 100%; color: var(--muted); } .ask-hint .say b { color: var(--ink); }
+.ask-pick { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px 10px; background: rgba(255,255,255,.02); }
+.ask-pick > summary { cursor: pointer; font-weight: 800; font-size: 13.5px; padding: 4px 0; list-style: none; } .ask-pick > summary::-webkit-details-marker { display: none; }
+.ask-pick > summary::after { content: " ▾"; color: var(--muted); } .ask-pick[open] > summary::after { content: " ▴"; }
+.pk-head { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.pk-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.pk-from { padding: 4px 9px; font-size: 12px; min-height: 0; }
+.pk-ranks { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; margin-top: 4px; }
+.pk-ranks button { padding: 0; height: 34px; border-radius: 7px; border: 1px solid var(--line); background: #f4f1e8; color: #111827; font: 800 15px/1 var(--font-display); }
+.pk-ranks button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,196,81,.45); }
+.pk-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; } .pk-seg.pk-pos { grid-template-columns: repeat(4, 1fr); }
+.pk-seg button, .pk-st button { padding: 8px 2px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: 700 13px/1 var(--font-body); }
+.pk-seg button[aria-pressed="true"], .pk-st button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, var(--bg2)); border-color: var(--accent); color: var(--accent); }
+.pk-st { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 4px; }
+.pk-st input { min-width: 0; grid-column: span 2; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg2); color: var(--ink); font: 700 13px var(--font-body); }
+.pk-suit-off { display: none !important; }
+@media (min-width: 600px) { .pk-seg.pk-pos { grid-template-columns: repeat(8, 1fr); } .pk-st { grid-template-columns: repeat(12, 1fr); } }
 .ask-head { margin-top: 10px; font: 700 15px/1.3 var(--font-body); } .ask-head small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
 .ask-hand { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .ask-hand > b { display: block; padding: 6px 10px; background: rgba(255,255,255,.04); font: 700 14px var(--font-body); }
@@ -910,12 +930,6 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
     <div class="panel game-only"><button class="btn danger" id="sim-quit">Rời giải (tính như bị loại)</button></div>
   </div>
   <div class="view learn" id="learn-r">
-    <div class="panel ask" id="ask-panel">
-      <div class="lbl">Hỏi Coach · nói hoặc gõ: bài · vị trí · số BB</div>
-      <div class="ask-row"><input id="ask-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="vd: A10 UTG 25BB"><button class="btn ask-mic" id="ask-mic" type="button" aria-label="Nói câu hỏi">🎤</button><button class="btn primary" id="ask-go" type="button">Hỏi</button></div>
-      <div class="chips ask-ex" id="ask-ex"><button>A10 UTG 25BB</button><button>át mười đồng chất CO 18bb</button><button>đôi 7 SB 12BB</button><button>AQo BTN 60BB</button></div>
-      <div id="ask-out"></div>
-    </div>
     <div class="panel">
       <div class="lbl">Máy tính nhanh: pot odds · MDF · bluff</div>
       <div class="pf-row">
@@ -973,6 +987,24 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
 
     <div class="save-row"><span class="auto-save" id="hand-save">✓ Tự lưu</span><input id="hand-note" placeholder="Ghi chú cho ván này (tự lưu): vd 'app khuyên sai?'" maxlength="200"></div>
     <div class="img-row" id="img-row" hidden><button type="button" class="btn img-btn" id="img-btn">📷 Nhập tình huống từ ảnh chụp màn hình</button><input type="file" id="img-in" accept="image/*" hidden><div class="foot" id="img-msg"></div></div>
+    <div class="panel ask" id="ask-panel">
+      <div class="lbl">Hỏi Coach · nói hoặc gõ: bài · vị trí · số BB</div>
+      <div class="ask-row"><input id="ask-in" type="text" enterkeyhint="go" autocomplete="off" placeholder="vd: A10 UTG 25BB"><button class="btn ask-mic" id="ask-mic" type="button" aria-label="Nói câu hỏi">🎤</button><button class="btn primary" id="ask-go" type="button">Hỏi</button></div>
+      <div class="ask-hint" id="ask-hint"></div>
+      <details class="ask-pick" id="ask-pick" open>
+        <summary>Chọn nhanh <span class="foot">chạm để chọn · đủ 3 mục app tự hỏi</span></summary>
+        <div class="pk-head"><span class="pk-lbl">Bài</span><button type="button" class="btn pk-from" id="pk-from">↺ Lấy từ bàn</button></div>
+        <div class="pk-ranks" id="pk-r1" data-k="r1"></div>
+        <div class="pk-ranks" id="pk-r2" data-k="r2"></div>
+        <div class="pk-seg" id="pk-suit"><button type="button" data-v="s">Đồng chất</button><button type="button" data-v="o">Khác chất</button><button type="button" data-v="">Cả hai</button></div>
+        <div class="pk-head"><span class="pk-lbl">Vị trí</span></div>
+        <div class="pk-seg pk-pos" id="pk-pos"></div>
+        <div class="pk-head"><span class="pk-lbl">Số BB</span></div>
+        <div class="pk-st" id="pk-st"></div>
+      </details>
+      <div class="chips ask-ex" id="ask-ex"><span class="foot">Nói thử:</span><button>át mười đồng chất CO 18 bb</button><button>hai con bảy small blind 12 bb</button><button>AQo bát tơn 60 bb</button></div>
+      <div id="ask-out"></div>
+    </div>
     <div class="quick-row">
       <button type="button" class="qbtn" id="q-acts"><span class="qt">Hành động các ghế</span><span class="qs" id="q-acts-s"></span></button>
       <button type="button" class="qbtn" id="q-style"><span class="qt">Kiểu chơi đối thủ</span><span class="qs" id="q-style-s"></span></button>
@@ -1035,7 +1067,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.23</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.24</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -2347,36 +2379,46 @@ function choiceNote(res, st, ans) {
 
 // ---- HỎI COACH: "bài · vị trí · số BB" (gõ hoặc nói) → các tình huống tính bằng đúng bộ não decide() → AI viết hướng dẫn ----
 function askParse(text) {
-  let t = " " + String(text || "").toLowerCase().replace(/[.,;:!?()]/g, m => m === "," || m === "." ? m : " ") + " ";
+  // \b của JS không hiểu chữ có dấu → dùng ranh giới theo chữ Unicode
+  const wb = (w, g) => new RegExp("(?<![\\p{L}\\d])(?:" + w + ")(?![\\p{L}\\d])", g === false ? "u" : "gu");
+  let t = " " + String(text || "").toLowerCase().normalize("NFC").replace(/[!?()"'“”:;]/g, " ") + " ";
   const out = { hands: [], pos: null, stack: null, max: 8, phase: null, missing: [] };
-  // số BB (làm trước để "25bb" không bị đọc thành bài 2-5, và "bb" sau số không bị đọc thành vị trí BB)
-  const sm = t.match(/(\d+(?:[.,]\d+)?)\s*(?:bb|b\b|big blind)/);
+  // 1) số BB có đơn vị (trước tiên, để "25bb"/"25 bê bê" không thành bài và "bb" sau số không thành vị trí BB)
+  const UNIT = "bb|b b|bê bê|bi bi|bờ bờ|big blinds?|big|b";
+  const sm = t.match(new RegExp("(\\d+(?:[.,]\\d+)?)\\s*(?:" + UNIT + ")(?![\\p{L}\\d])", "u"));
   if (sm) { out.stack = Math.round(parseFloat(sm[1].replace(",", ".")) * 10) / 10; t = t.replace(sm[0], " "); }
-  const mx = t.match(/bàn\s*(\d)\b|(\d)\s*-?\s*max|(\d)\s*người/); if (mx) { const m = +(mx[1] || mx[2] || mx[3]); if (m === 9) out.max = 9; t = t.replace(mx[0], " "); }
-  const PH = [[/bong bóng|bubble/, "bubble"], [/bàn cuối|chung kết|final/, "final"], [/vào tiền|itm|có giải rồi/, "itm"], [/đầu giải|early/, "early"], [/đóng đăng ký|late/, "late"]];
+  const mx = t.match(/bàn\s*(\d)(?!\d)|(\d)\s*-?\s*max|(\d)\s*người/); if (mx) { const m = +(mx[1] || mx[2] || mx[3]); if (m === 9) out.max = 9; t = t.replace(mx[0], " "); }
+  const PH = [[/bong bóng|bubble/, "bubble"], [/bàn cuối|chung kết|final/, "final"], [/vào tiền|itm|có giải rồi/, "itm"], [/đầu giải|early/, "early"], [/đóng đăng ký|late reg/, "late"]];
   for (const [re, v] of PH) if (re.test(t)) { out.phase = v; t = t.replace(re, " "); break; }
-  // vị trí
-  const POSR = [[/utg\s*\+\s*2|utg2/, "UTG+2"], [/utg\s*\+\s*1|utg1/, "UTG+1"], [/\butg\b|under the gun/, "UTG"], [/\bhj\b|hi ?jack/, "HJ"], [/\bmp\b|middle/, "MP"], [/\bco\b|cut ?off/, "CO"],
-    [/\bbtn\b|button|\bbu\b|nút d|\bdealer/, "BTN"], [/\bsb\b|small ?blind|bờ lai nhỏ/, "SB"], [/\bbb\b|big ?blind|bờ lai lớn/, "BB"]];
-  for (const [re, v] of POSR) { const m = t.match(re); if (m) { out.pos = v; t = t.replace(m[0], " "); break; } }
+  // 2) vị trí (cả cách đọc khi nói: "u t g", "cô", "cắt ốp", "bát tơn", "em pê", "small blind"…)
+  const POSR = [["u\\s*t\\s*g\\s*(?:\\+|cộng|plus)\\s*2|utg2", "UTG+2"], ["u\\s*t\\s*g\\s*(?:\\+|cộng|plus)\\s*1|utg1", "UTG+1"], ["u\\s*t\\s*g|under the gun", "UTG"],
+    ["hj|h j|hi ?jack|hai ?jắc|hai ?jack|hát giây", "HJ"], ["mp|m p|em pê|middle", "MP"], ["co|c o|cô|cut ?off|cắt ốp|cát ốp|cut óp|cát óp", "CO"],
+    ["btn|button|bu|nút d|dealer|bát tơn|bát tần|bắt tơn|bát ton|bấm tơn|bu tơn|bát-tơn", "BTN"], ["sb|s b|small ?blind|ét bê|ếch bê|bờ lai nhỏ", "SB"], ["bb|b b|big ?blind|bê bê|bi bi|bờ lai lớn|big", "BB"]];
+  for (const [w, v] of POSR) { const m = t.match(wb(w, false)); if (m) { out.pos = v; t = t.replace(m[0], " "); break; } }
   if (out.pos === "UTG+2" && out.max !== 9) out.max = 9;
-  // tên lá đọc bằng tiếng Việt → ký hiệu
-  const suitS = /đồng chất|cùng chất|suited|chất giống/.test(t), suitO = /khác chất|lệch chất|offsuit|off suit/.test(t);
+  // 3) chất: nói "đồng chất/khác chất", hoặc đọc chất từng lá (cơ, rô, bích, chuồn/nhép/tép)
+  let suitS = /đồng chất|cùng chất|suited|chất giống/.test(t), suitO = /khác chất|lệch chất|offsuit|off suit/.test(t);
   t = t.replace(/đồng chất|cùng chất|suited|chất giống|khác chất|lệch chất|offsuit|off suit/g, " ");
-  const wb = w => new RegExp("(?<![\\p{L}\\d])(" + w + ")(?![\\p{L}\\d])", "gu"); // \b của JS không hiểu chữ có dấu
-  const W = [[wb("át|ách|xì|ace"), " a "], [wb("già|ka|king"), " k "], [wb("đầm|quy|queen"), " q "], [wb("bồi|jack"), " j "], [wb("mười"), " 10 "], [wb("chín"), " 9 "], [wb("tám"), " 8 "],
-    [wb("bảy"), " 7 "], [wb("sáu"), " 6 "], [wb("năm|lăm"), " 5 "], [wb("bốn|tư"), " 4 "], [wb("ba"), " 3 "], [wb("hai"), " 2 "]];
-  for (const [re, v] of W) t = t.replace(re, v);
-  const pair = t.match(/đôi\s*(10|[akqjt2-9])\b/);
+  const SU = { "cơ": "h", "rô": "d", "bích": "s", "chuồn": "c", "nhép": "c", "tép": "c", "hearts?": "h", "diamonds?": "d", "spades?": "s", "clubs?": "c" };
+  const suits = []; t = t.replace(wb(Object.keys(SU).join("|")), m => { suits.push(Object.entries(SU).find(([k]) => new RegExp("^(?:" + k + ")$").test(m))[1]); return " "; });
+  if (suits.length >= 2 && !suitS && !suitO) { if (suits[0] === suits[1]) suitS = true; else suitO = true; }
+  // 4) tên lá đọc bằng tiếng Việt → ký hiệu
+  const W = [["át|ách|xì|ace", " a "], ["già|ka|king", " k "], ["đầm|quy|queen", " q "], ["bồi|jack", " j "], ["mười|ten", " 10 "], ["chín|nine", " 9 "], ["tám|eight", " 8 "],
+    ["bảy|seven", " 7 "], ["sáu|six", " 6 "], ["năm|lăm|five", " 5 "], ["bốn|tư|four", " 4 "], ["ba|three", " 3 "], ["hai|two", " 2 "]];
+  for (const [w, v] of W) t = t.replace(wb(w), v);
   const R1 = "(10|[akqjt2-9])";
+  const pair = t.match(new RegExp("(?:đôi|2\\s*con|cặp|pair of)\\s*" + R1 + "(?![a-z0-9])", "u"));
   const hm = pair ? null : t.match(new RegExp("(?:^|[^a-z0-9+])" + R1 + "\\s*" + R1 + "\\s*([so])?(?![a-z0-9])"));
   const rk = x => (x === "10" ? "T" : x.toUpperCase());
   if (pair || hm) {
+    t = t.replace((pair || hm)[0], " ");
     const a = rk(pair ? pair[1] : hm[1]), b = rk(pair ? pair[1] : hm[2]), sx = hm && hm[3];
     if (a === b) out.hands = [a + b];
     else { const [h, l] = RANKS.indexOf(a) > RANKS.indexOf(b) ? [a, b] : [b, a];
       out.hands = sx === "s" || (suitS && !sx) ? [h + l + "s"] : sx === "o" || (suitO && !sx) ? [h + l + "o"] : [h + l + "s", h + l + "o"]; }
   }
+  // 5) số đứng một mình (không đơn vị) sau khi đã lấy bài → stack
+  if (!out.stack) { const n = t.match(/(?:^|[^\d.,+])(\d{1,3}(?:[.,]\d)?)(?![\d])/); if (n) { const v = parseFloat(n[1].replace(",", ".")); if (v >= 1 && v <= 500) out.stack = v; } }
   if (!out.hands.length) out.missing.push("hand");
   if (!out.pos) out.missing.push("pos");
   if (!out.stack) out.missing.push("stack");
@@ -4777,7 +4819,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.23";
+var VER_RG = "3.24";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -6070,26 +6112,88 @@ function askRun(text) {
     for (const p in s0.acts) pre[p] = Object.assign({ a: s0.acts[p] }, s0.sizes[p] ? { amt: s0.sizes[p] } : {});
     if (s0.heroIn) pre[s0.hero] = { a: "raise", amt: s0.heroIn };
     document.getElementById("tab-look").click();
-    setTimeout(() => { try { applySituation({ max: s0.max, hero: s0.hero, stack: s0.stack, stacks: s0.stacks, preflop: pre, heroCards: combosOfClass(it.hand)[0].map(c => RANKS[c >> 2] + SUITS[c & 3]), board: [], phase: s0.phase }); } catch (e) { notify("Không mở được: " + e.message); } }, 50);
+    setTimeout(() => { try { applySituation({ max: s0.max, hero: s0.hero, stack: s0.stack, stacks: s0.stacks, preflop: pre, heroCards: combosOfClass(it.hand)[0].map(c => RANKS[c >> 2] + SUITS[c & 3]), board: [], phase: s0.phase }); window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { notify("Không mở được: " + e.message); } }, 50);
   });
   if (can) { const sum = askSummary(pl), box = document.getElementById("ask-ai");
     askAI(sum).then(t => { if (box.isConnected) box.innerHTML = `<b>Hướng dẫn cách chơi (AI${CLAUDE_TXT ? " · Claude" : " · Gemini"})</b>${esc(t)}<div class="foot" style="margin-top:6px;white-space:normal">AI chỉ diễn giải số của app; phương án và con số ở trên mới là kết quả tính.</div>`; },
       e => { if (box.isConnected) box.innerHTML = `<b>Hướng dẫn cách chơi</b>${askGuide(pl)}\n\n<span class="foot">AI chưa trả lời được (${esc(e.message)}), đây là tóm tắt từ số của app.</span>`; }); }
 }
+// Menu nhập thông minh: chọn bài / vị trí / số BB bằng nút (đồng bộ 2 chiều với ô chữ và giọng nói); đủ 3 mục → tự hỏi
+const PK = { r1: null, r2: null, suit: "", pos: null, stack: null };
+const PK_R = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"], PK_POS = ["UTG", "UTG+1", "MP", "HJ", "CO", "BTN", "SB", "BB"], PK_ST = [8, 10, 12, 15, 20, 25, 30, 40, 60, 100];
+const rLab = r => r === "T" ? "10" : r;
+function pkText() { const parts = []; if (PK.r1 && PK.r2) parts.push(rLab(PK.r1) + rLab(PK.r2) + (PK.r1 !== PK.r2 ? PK.suit : "")); if (PK.pos) parts.push(PK.pos); if (PK.stack) parts.push(String(PK.stack).replace(".", ",") + "BB"); return parts.join(" "); }
+function pkFromParse(q) {
+  if (q.hands.length) { const h = q.hands[0]; PK.r1 = h[0]; PK.r2 = h[1]; PK.suit = h.length === 2 ? "" : q.hands.length > 1 ? "" : h[2]; }
+  if (q.pos) PK.pos = q.pos; if (q.stack) PK.stack = q.stack;
+}
+function pkRender() {
+  const sel = (el, v) => el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+  sel(document.getElementById("pk-r1"), PK.r1); sel(document.getElementById("pk-r2"), PK.r2); sel(document.getElementById("pk-suit"), PK.suit);
+  sel(document.getElementById("pk-pos"), PK.pos); sel(document.getElementById("pk-st"), PK.stack);
+  document.getElementById("pk-suit").classList.toggle("pk-suit-off", !!PK.r1 && PK.r1 === PK.r2);
+  const si = document.getElementById("pk-st-in"); if (document.activeElement !== si) si.value = PK.stack && !PK_ST.includes(PK.stack) ? PK.stack : "";
+}
+// dòng "app hiểu là…" dưới ô nhập: xanh = đã có, đỏ gạch = còn thiếu
+function askHint(text, heard) {
+  const q = askParse(text), el = document.getElementById("ask-hint");
+  if (!text.trim() && !heard) { el.innerHTML = `<span class="foot">Gõ, nói 🎤 hoặc chọn nhanh bên dưới: <b>bài · vị trí · số BB</b></span>`; return q; }
+  const hand = q.hands.length ? (q.hands.length > 1 ? q.hands[0].slice(0, 2).replace("T", "10") + " (cả hai)" : q.hands[0].replace("T", "10")) : null;
+  el.innerHTML = (heard ? `<span class="say">🎤 Nghe được: <b>“${esc(heard)}”</b></span>` : "") +
+    `<span class="h ${hand ? "ok" : "no"}">${hand ? "Bài " + hand : "Thiếu bài"}</span><span class="h ${q.pos ? "ok" : "no"}">${q.pos ? q.pos : "Thiếu vị trí"}</span><span class="h ${q.stack ? "ok" : "no"}">${q.stack ? bbTxt(q.stack) + "BB" : "Số BB? (tạm 25)"}</span>` +
+    (q.phase ? `<span class="h ok">${PHASES[q.phase].name}</span>` : "");
+  return q;
+}
 (function initAsk() {
-  const inp = document.getElementById("ask-in"), go = () => { const v = inp.value.trim(); if (v) askRun(v); };
+  const inp = document.getElementById("ask-in"), go = () => { const v = inp.value.trim(); if (v) { askHint(v); askRun(v); } };
+  let autoT = 0; const auto = () => { clearTimeout(autoT); autoT = setTimeout(() => { const q = askParse(inp.value); if (!q.missing.includes("hand") && !q.missing.includes("pos") && !q.missing.includes("stack")) go(); }, 350); };
   document.getElementById("ask-go").onclick = go;
   inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
-  document.querySelectorAll("#ask-ex button").forEach(b => b.onclick = () => { inp.value = b.textContent; go(); });
+  inp.addEventListener("input", () => { const q = askHint(inp.value); pkFromParse(q); pkRender(); });
+  document.querySelectorAll("#ask-ex button").forEach(b => b.onclick = () => { inp.value = b.textContent; const q = askHint(inp.value); pkFromParse(q); pkRender(); go(); });
+  // nút chọn nhanh
+  const mk = (id, vals, lab) => { document.getElementById(id).innerHTML = vals.map(v => `<button type="button" data-v="${v}">${lab ? lab(v) : v}</button>`).join(""); };
+  mk("pk-r1", PK_R, rLab); mk("pk-r2", PK_R, rLab); mk("pk-pos", PK_POS); mk("pk-st", PK_ST);
+  document.getElementById("pk-st").insertAdjacentHTML("beforeend", `<input id="pk-st-in" type="number" inputmode="decimal" min="1" max="500" step="0.5" placeholder="số khác">`);
+  const pick = () => { inp.value = pkText(); askHint(inp.value); pkRender(); auto(); };
+  document.getElementById("pk-r1").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.r1 = b.dataset.v; pick(); };
+  document.getElementById("pk-r2").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.r2 = b.dataset.v; pick(); };
+  document.getElementById("pk-suit").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.suit = b.dataset.v; pick(); };
+  document.getElementById("pk-pos").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.pos = b.dataset.v; pick(); };
+  document.getElementById("pk-st").onclick = e => { const b = e.target.closest("button"); if (!b) return; PK.stack = +b.dataset.v; pick(); };
+  document.getElementById("pk-st-in").oninput = e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (v > 0 && v <= 500) { PK.stack = v; inp.value = pkText(); askHint(inp.value); pkRender(); auto(); } };
+  // lấy bài / vị trí / stack đang nhập trên bàn Tra cứu
+  document.getElementById("pk-from").onclick = () => {
+    const h = handStr(); if (h) { PK.r1 = h[0]; PK.r2 = h[1]; PK.suit = h.length === 3 ? h[2] : ""; }
+    PK.pos = st.hero; PK.stack = st.stack; pick();
+    if (!h) notify("Chưa chọn bài trên bàn: chạm ghế BẠN để chọn, hoặc chọn bài ở đây");
+  };
+  const pk = document.getElementById("ask-pick"); try { if (localStorage.getItem("coach-ask-pick") === "0") pk.open = false; } catch (e) {}
+  pk.addEventListener("toggle", () => { try { localStorage.setItem("coach-ask-pick", pk.open ? "1" : "0"); } catch (e) {} });
+  askHint(""); pkRender();
+  // nói (Web Speech, tiếng Việt): hiện "đang nghe", chữ nghe được, rồi tự hỏi; thiếu mục nào thì mở chọn nhanh để bổ sung
   const mic = document.getElementById("ask-mic"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { mic.hidden = true; return; }
+  if (!SR) { mic.hidden = true; document.getElementById("ask-ex").querySelector(".foot").textContent = "Máy/trình duyệt này không hỗ trợ nói (dùng Chrome). Ví dụ:"; return; }
+  let rec = null;
   mic.onclick = () => {
-    let r; try { r = new SR(); } catch (e) { notify("Máy không hỗ trợ nói"); return; }
-    r.lang = "vi-VN"; r.interimResults = false; r.maxAlternatives = 4;
-    r.onresult = e => { const alts = [...e.results[0]].map(a => a.transcript); const good = alts.find(a => { const q = askParse(a); return !q.missing.includes("hand") && !q.missing.includes("pos"); }); inp.value = good || alts[0] || ""; go(); };
-    r.onerror = e => notify(e.error === "not-allowed" ? "Hãy cho phép micro để nói câu hỏi" : "Không nghe rõ, thử lại hoặc gõ");
-    r.onend = () => mic.classList.remove("on");
-    mic.classList.add("on"); try { r.start(); } catch (e) { mic.classList.remove("on"); }
+    if (rec) { try { rec.stop(); } catch (e) {} return; }
+    try { rec = new SR(); } catch (e) { notify("Máy không hỗ trợ nói"); return; }
+    rec.lang = "vi-VN"; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
+    const hint = document.getElementById("ask-hint"); let got = false;
+    hint.innerHTML = `<span class="say">🎤 <b>Đang nghe…</b> nói ví dụ: “át mười đồng chất, UTG, 25 bê bê”</span>`;
+    rec.onresult = e => {
+      const res = e.results[e.results.length - 1];
+      if (!res.isFinal) { hint.innerHTML = `<span class="say">🎤 ${esc(res[0].transcript)}…</span>`; return; }
+      got = true;
+      const alts = [...res].map(a => a.transcript), score = a => { const q = askParse(a); return 3 - q.missing.length; };
+      const best = alts.slice().sort((a, b) => score(b) - score(a))[0] || "";
+      inp.value = best; const q = askHint(best, best); pkFromParse(q); pkRender();
+      if (q.missing.includes("hand") || q.missing.includes("pos")) { document.getElementById("ask-pick").open = true; notify("Chưa đủ thông tin: chọn thêm phần còn thiếu ở Chọn nhanh"); }
+      else askRun(best);
+    };
+    rec.onerror = e => { got = true; document.getElementById("ask-hint").innerHTML = `<span class="say">🎤 ${e.error === "not-allowed" || e.error === "service-not-allowed" ? "Chưa cho phép micro: bấm biểu tượng ổ khoá cạnh địa chỉ trang → Micro → Cho phép." : e.error === "no-speech" ? "Không nghe thấy gì, bấm 🎤 và nói lại." : e.error === "network" ? "Nhận giọng nói cần mạng: kiểm tra kết nối." : "Không nghe rõ (" + esc(e.error) + "), thử lại hoặc chọn nhanh."}</span>`; };
+    rec.onend = () => { mic.classList.remove("on"); rec = null; if (!got) askHint(inp.value); };
+    mic.classList.add("on"); try { rec.start(); } catch (e) { mic.classList.remove("on"); rec = null; }
   };
 })();
 
@@ -6235,7 +6339,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.23 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.24 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
