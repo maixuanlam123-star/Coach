@@ -397,6 +397,18 @@ body.mode-train #verdict { padding: 10px 12px; } body.mode-train #verdict .act {
 .t-chart-box { margin-top: 8px; } .t-chart-box > summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); list-style: none; padding: 4px 0; }
 .t-chart-box > summary::after { content: " ▾"; } .t-chart-box[open] > summary::after { content: " ▴"; }
 .t-chart-box > summary::-webkit-details-marker { display: none; }
+/* màn hình gập mở / máy tính bảng dọc hẹp (600–699px, vd Z Fold5 mở ra ~670px): dùng hết bề ngang,
+   khung kết quả Luyện tập chia 2 cột: lời giải thích bên trái, bảng bài thu nhỏ bên phải → thấy hết trong một màn hình */
+@media (min-width: 600px) and (max-width: 699px) {
+  .app { max-width: 100%; padding-left: 16px; padding-right: 16px; }
+  body.mode-train #t-result:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 44%); column-gap: 16px; align-items: start; }
+  body.mode-train #t-unlock, body.mode-train #t-msg { grid-column: 1 / -1; }
+  body.mode-train #t-reason { grid-column: 1; }
+  body.mode-train #t-chart-box { grid-column: 2; margin-top: 4px; }
+  body.mode-train #t-chart .rc { font-size: 8px; border-radius: 2px; }
+  body.mode-train #t-chart { gap: 1.5px; }
+  body.mode-train .table-wrap#t-table { max-width: 520px; }
+}
 /* điện thoại: Sổ ván lên ngay dưới khung kết quả */
 @media (max-width: 699px) { body.mode-prog .app > *, body.mode-prog .col-l > *, body.mode-prog .col-r > *, body.mode-prog .view > * { order: 2; } body.mode-prog #verdict, body.mode-prog .col-l > :has(> #verdict) { order: 0; } body.mode-prog #book-panel { order: 1; } }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 60; max-width: min(92vw, 560px); background: #1e293b; color: var(--ink); border: 1px solid var(--gold); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
@@ -418,7 +430,7 @@ textarea.code { width: 100%; min-height: 70px; resize: vertical; font: 12px/1.4 
 .col-l, .col-r, .view { display: contents; }
 body:not(.mode-look) .view.look, body:not(.mode-train) .view.train, body:not(.mode-prog) .view.prog, body:not(.mode-sim) .view.sim, body:not(.mode-learn) .view.learn { display: none; }
 #why { order: 9; }
-#t-table { order: 10; } #train-l .lv-panel, #train-l .score { order: 10; }
+#t-table { order: 10; } #t-next { order: 1; } /* "Tình huống tiếp" ngay dưới khung kết quả */ #train-l .lv-panel, #train-l .score { order: 10; }
 .verdict .act { font-size: clamp(30px, 9.5vw, 40px); }
 @media (max-width: 380px) { h1 { font-size: 17px; } .brand { gap: 8px; } .install { border: 0; border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 800; color: #04121a; background: linear-gradient(135deg, var(--accent), #0ea5e9); white-space: nowrap; }
 .pill-phase { font-size: 11px; padding: 4px 8px; } .verdict { padding: 12px; } }
@@ -966,7 +978,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.19</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.20</b> · bản cập nhật 06/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -2120,7 +2132,7 @@ function callShove(st, shovers, heroInvested, desc, extraDead) {
   const ev = pp.payout - callAmt;
   const out = { icmExact: !!ic, eq: { equity: eq, need, needAdj: need + margin, icm: ic || undefined, pot, call: callAmt, ev, side: shovers.length > 1 && new Set(vIn.concat([commit])).size > 1 }, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
   const multi = shovers.length > 1 ? (out.eq.side ? " (tính riêng pot chính và pot phụ vì mọi người khác stack; số này là phần pot bạn nhận trung bình)" : " (nhiều người cùng vào pot nên bạn thường cần bài mạnh hơn hẳn)") : "";
-  const lines = [`Bạn phải bỏ thêm ${fmt(callAmt)}BB để tranh pot ${fmt(pot)}BB, nên theo toán cần thắng ít nhất ${(need * 100).toFixed(0)}%.` + (ic ? ` ICM (${ic.N} người còn lại, theo tiền thưởng bạn nhập): cần thắng ${(ic.need * 100).toFixed(0)}% thay vì ${(need * 100).toFixed(0)}% theo chip — ${ic.bust ? "thua là bị loại, mất các bậc thưởng phía trên" : "thua chưa bị loại nhưng tụt hạng stack"}.` : margin ? ` Đang ở ${PHASES[ph(st)].name}${isBig(st) ? " và bạn là stack lớn" : ""}, ${covers ? "bạn nhiều chip hơn người all-in nên thua cũng chưa bị loại, chỉ cộng thêm" : "thua là bị loại nên cộng thêm"} ${Math.round(margin * 100)}%: cần khoảng ${((need + margin) * 100).toFixed(0)}%.` : ""),
+  const lines = [`Bạn phải bỏ thêm ${fmt(callAmt)}BB để tranh pot ${fmt(pot)}BB, nên theo toán cần thắng ít nhất ${(need * 100).toFixed(0)}%.` + (ic ? ` ICM (${ic.N} người còn lại, theo tiền thưởng bạn nhập): cần thắng ${(ic.need * 100).toFixed(0)}% thay vì ${(need * 100).toFixed(0)}% theo chip — ${ic.bust ? "thua là bị loại, mất các bậc thưởng phía trên" : "thua chưa bị loại nhưng tụt hạng stack"}.` : margin ? ` Giai đoạn ${PHASES[ph(st)].name}${isBig(st) ? " và bạn là stack lớn" : ""}, ${covers ? "bạn nhiều chip hơn người all-in nên thua cũng chưa bị loại, chỉ cộng thêm" : "thua là bị loại nên cộng thêm"} ${Math.round(margin * 100)}%: cần khoảng ${((need + margin) * 100).toFixed(0)}%.` : ""),
     `${st.hand} thắng khoảng ${(eq * 100).toFixed(0)}% khi gặp những bài ${shovers.map(s => s.pos).join(", ")} có thể cầm${multi}.`];
   const d = eq - (need + margin);
   if (d >= 0.02) Object.assign(out, { act: "call", title: "CALL", sub: desc });
@@ -4465,7 +4477,20 @@ function answer(a) {
   renderChart(document.getElementById("t-chart"), document.getElementById("t-chart-title"), r.chart, s.hand, r.act);
   document.getElementById("t-next").textContent = T.replay && T.replay.length ? `Câu sai tiếp theo (${T.replay.length})` : T.replay ? "Xong lượt luyện lại · về level" : "Tình huống tiếp";
   document.getElementById("t-result").hidden = false; document.getElementById("t-next").hidden = false;
-  document.getElementById("t-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  scrollToResult();
+}
+// Sau khi trả lời: đưa ĐẦU khung kết quả ("Chính xác/Chưa đúng" + lý do) lên ngay dưới phần đầu dính (logo + phương án),
+// không cuộn tới đáy khung (trước đây bảng bài to che hết lời giải thích, nhất là màn hình gập mở như Z Fold5).
+function scrollToResult() {
+  const el = document.getElementById("t-result");
+  if (matchMedia("(min-width: 700px)").matches) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); return; }
+  const top = document.querySelector(".top"), off = top && getComputedStyle(top).position === "sticky" ? top.getBoundingClientRect().height : 0;
+  // vừa màn hình thì giữ cả câu hỏi; không vừa thì bắt đầu từ hàng nút trả lời (nút "Tình huống tiếp" nằm dưới kết quả và dính đáy màn hình)
+  const scen = document.querySelector("#train-l > .panel"), ans = document.getElementById("answers"), nav = document.querySelector(".nav");
+  const room = window.innerHeight - off - (nav ? nav.getBoundingClientRect().height : 80) - 16;
+  const bottom = Math.max(el.getBoundingClientRect().bottom, document.getElementById("t-next").getBoundingClientRect().bottom);
+  const from = scen && bottom - scen.getBoundingClientRect().top <= room ? scen : ans;
+  window.scrollTo({ top: Math.max(0, from.getBoundingClientRect().top + window.scrollY - off - 8), behavior: "smooth" });
 }
 document.querySelectorAll("#answers button").forEach(b => b.onclick = () => answer(b.dataset.a));
 { const bx = document.getElementById("t-chart-box"); try { bx.open = localStorage.getItem("coach-tchart") === "1"; } catch (e) {} bx.addEventListener("toggle", () => { try { localStorage.setItem("coach-tchart", bx.open ? "1" : "0"); } catch (e) {} }); }
@@ -4576,7 +4601,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.19";
+var VER_RG = "3.20";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -5843,7 +5868,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.19 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.20 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
