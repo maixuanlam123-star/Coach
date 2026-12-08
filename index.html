@@ -1082,7 +1082,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.32</b> · bản cập nhật 08/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.33</b> · bản cập nhật 08/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1494,13 +1494,17 @@ function reshoveTxt(op, pos, stack, multi) {
   if ((op === "BTN" || op === "SB") && (pos === "SB" || pos === "BB")) return stack <= 12 ? R.RESHOVE_SHORT_VS_LATE : R.RESHOVE_VS_BTN;
   return stack <= 12 ? R.RESHOVE_SHORT_VS_LATE : R.RESHOVE_VS_LATE;
 }
-function rset(txt) { return _cache[txt] || (_cache[txt] = parseRange(txt).set); }
+// v3.33: range trong bộ nhớ đệm là DÙNG CHUNG → khoá lại (thêm/xoá sẽ báo lỗi) để không ai vô tình sửa range gốc của cả app
+const _frozen = s => { const no = () => { throw new Error("range dùng chung không được sửa — hãy new Set(...) trước"); }; Object.defineProperties(s, { add: { value: no }, delete: { value: no }, clear: { value: no } }); return s; };
+function rset(txt) { return _cache[txt] || (_cache[txt] = _frozen(parseRange(txt).set)); }
 function combosIn(set) { let n = 0; set.forEach(c => n += comboCount(c)); return n; }
 // Bảng all-in theo vị trí, nới tới độ rộng mục tiêu (gần mức cân bằng, hơi chặt hơn một chút)
 const _shove = {};
 // v3.28: bảng Nash giải với pot trước all-in 2,5BB (SB 0,5 + BB 1 + ante 1). Ante khác (X-Poker 0,1BB × 8–9 người = 0,8–0,9BB)
 // → quy đổi stack hiệu dụng = stack × 2,5 ÷ (1,5 + ante). Kiểm chứng bằng giải Nash SB–BB với ante 0 / 0,5 / 1: lệch ≤ 2% số bài.
 let _effK = 1;
+// v3.33: lỗi bị bắt để app không dừng vẫn được đếm; khi chạy kiểm thử (PC_STRICT=1) thì ném ra để không lọt lỗi
+let _swallowN = 0; const _swallow = e => { _swallowN++; if (typeof process !== "undefined" && process.env && process.env.PC_STRICT) throw e; };
 const effStack = (st, s) => s * 2.5 / (1.5 + anteOf(st));
 function shoveSet(table, pos) {
   // table: "SHOVE10"/"SHOVE15" (cũ) hoặc số stack BB (trong decide được quy đổi theo ante thật qua _effK)
@@ -1511,7 +1515,7 @@ function shoveSet(table, pos) {
   // lấy đúng target% bài mạnh nhất theo xếp hạng (giống bảng push/fold cân bằng có ante)
   const out = new Set(); let n = 0;
   for (const c of ORDER) { if (n >= target / 100 * 1326) break; out.add(c); n += comboCount(c); }
-  return (_shove[key] = out);
+  return (_shove[key] = _frozen(out));
 }
 
 const STYLE_F = { tight: 0.65, normal: 1, loose: 1.5 };
@@ -1579,7 +1583,7 @@ function deepShoveSet(stack, pos) {
   const pct = Math.max(6.2, shovePct(20, pos) * Math.pow(20 / Math.max(20, S), 2));
   const out = new Set(rset(R.DEEP_SHOVE)); let n = combosIn(out);
   for (const c of ORDER) { if (n >= pct / 100 * 1326) break; if (!out.has(c)) { out.add(c); n += comboCount(c); } }
-  return (_deepSh[key] = out);
+  return (_deepSh[key] = _frozen(out));
 }
 
 /*
@@ -1669,7 +1673,9 @@ function decide_(st) {
       const name = hero3b ? "4-bet" : "3-bet";
       // Bạn mở raise rồi bị 3-bet (chưa all-in): dùng CHUNG nhánh "Bạn đã mở raise và bị raise lại" bên dưới (EV theo range 3-bet thật,
       // bảng call/4-bet theo stack) — trước đây nhánh này dùng range 3-bet cứng ~6% và bỏ cả AQo/AJs/99, khác kết quả khi không có heroIn.
-      if (!jam && !hero3b) { /* đi tiếp xuống nhánh 1 */ } else {
+      // v3.33: mức 3-bet ≥ stack của bạn = thực chất bạn chỉ còn bỏ hoặc theo hết (trước: tính như 3-bet thường, ghi "cần thắng 0% để call")
+      const coversHero = sz >= H - 0.05;
+      if (!jam && !hero3b && !coversHero) { /* đi tiếp xuống nhánh 1 */ } else {
       const range = jam ? shoverRange(rk(st, v), vs, rk(st, hp), villainF(st)) : { set: rset(hero3b ? "QQ+, AKs, AKo, A5s" : "TT+, AJs+, KQs, AQo+, A5s-A4s") };
       const deadO = PL.filter(p => p !== hp && p !== v && st.acts[p] === "call").length;
       const desc = `${v} ${name}${jam ? " all-in " + fmt(vs) + "BB" : " lên " + fmt(sz) + "BB"} sau khi bạn raise ${fmt(hIn)}BB`;
@@ -1836,17 +1842,27 @@ function decide_(st) {
       return Object.assign(res, { act: "fold", title: "BỎ BÀI", sub: ctx, chart: { set: jam, label: `Bài all-in đè khi ${op} mở raise (${fmt(E)}BB)` } },
         push(res, `Stack hiệu dụng ${fmt(E)}BB: gặp raise thì thường all-in đè hoặc bỏ; call chỉ dùng cho bài chơi tốt sau flop (đôi nhỏ, bài đồng chất) khi có vị trí. ${hand} không nằm trong các bảng đó.`));
     }
-    const tb = adjust(rset(hp === "SB" && !early ? R.SB_3BET_VS_LATE : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), f);
-    if (tb.has(hand)) return Object.assign(res, { act: "raise", title: `3-BET ${inBlind ? "4" : "3"}x`, sub: `${ctx}. Raise lên khoảng ${fmt(szOf(H, op) * (inBlind ? 4 : 3))}BB`, chart: { set: tb, label: `Bài 3-bet khi ${op} mở raise` } },
+    const tb0 = rset(hp === "SB" && !early ? R.SB_3BET_VS_LATE : early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE), tb = adjust(tb0, f);
+    const callTxtOf = () => { const bo = szOf(H, op) > 3; return adjust(rset(hp === "BB" ? (early || bo ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : hp === "SB" && !early && !bo ? R.SB_CALL_VS_LATE : (early || bo ? R.CALL_VS_EARLY : R.CALL_VS_LATE)), f); };
+    // v3.33: bài trội hơn một bài 3-bet (cùng lá cao, kicker cao hơn 1 bậc, vd T9s so với T8s) thì không bị bỏ: 3-bet như bài kia
+    // (trước: gặp raise to, BTN 3-bet T8s làm bluff nhưng bỏ T9s vì T9s chỉ nằm trong bảng call, mà bảng call bị thu hẹp)
+    const sib = (h => { if (h.length !== 3) return null; const i = RANKS.indexOf(h[1]); return i > 0 && RANKS[i - 1] !== h[0] ? h[0] + RANKS[i - 1] + h[2] : null; })(hand);
+    const tbUp = !tb.has(hand) && sib && hand[0] !== "A" && tb.has(sib) && !callTxtOf().has(hand); // A5s–A2s là bluff vì blocker + sảnh A-5, không phải "bài yếu hơn" A6s
+    if (tb.has(hand) || tbUp) return Object.assign(res, { act: "raise", title: `3-BET ${inBlind ? "4" : "3"}x`, sub: `${ctx}. Raise lên khoảng ${fmt(szOf(H, op) * (inBlind ? 4 : 3))}BB`, chart: { set: tb, label: `Bài 3-bet khi ${op} mở raise` } },
       push(res, "Bài đủ mạnh để 3-bet lấy chủ động. Nếu bị all-in đè thì thường call."));
     // raise to (trên 3BB) thì người call phải chặt hơn
     const bigOpen = szOf(H, op) > 3;
     const callTxt = hp === "BB" ? (early || bigOpen ? R.BB_CALL_VS_EARLY : R.BB_CALL_VS_LATE) : hp === "SB" && !early && !bigOpen ? R.SB_CALL_VS_LATE : (early || bigOpen ? R.CALL_VS_EARLY : R.CALL_VS_LATE);
     const deepIP = E > 40 && !inBlind;
-    const cs = adjust(rset(deepIP ? callTxt + ", 87s, 76s, 65s" : callTxt), f);
+    const cs0 = rset(deepIP ? callTxt + ", 87s, 76s, 65s" : callTxt), cs = adjust(cs0, f);
     if (cs.has(hand) && !(hp === "SB" && early && !rset(R.CALL_VS_EARLY).has(hand))) return Object.assign(res, { act: "call", title: "CALL", sub: ctx, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
       push(res, hp === "BB" ? "Bạn ở BB đã có sẵn 1BB trong pot, nên call được rộng." : "Bài đủ tốt để call xem flop nhưng chưa đủ để 3-bet."));
     const o = res.opts, R3 = o.raise;
+    // v3.33: bài thuộc bảng 3-bet nhưng giai đoạn này (bong bóng / bàn cuối) bảng bị thu hẹp → không rơi thẳng xuống BỎ trong khi bài yếu hơn
+    // (trong bảng call) vẫn được call: call nếu call có lời
+    if ((tb0.has(hand) || cs0.has(hand)) && !tb.has(hand) && o.call && jEv(o.call) > -0.3) { const ce = jEv(o.call), why = `${hand} thường ${tb0.has(hand) ? "dùng để 3-bet" : "được call"}; giai đoạn ${PHASES[ph(st)].name} app thu hẹp bảng`;
+      if (ce > 0) return Object.assign(res, { act: "call", accept: ["call"], title: "CALL", sub: ctx, chart: { set: cs, label: `Bài call khi ${op} mở raise` } }, push(res, `${why} nhưng call vẫn có lời (≈ ${sgn1(ce)}BB) → call.`));
+      return Object.assign(res, { act: "close", closeAlt: "call", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc call đều được`, chart: { set: cs, label: `Bài call khi ${op} mở raise` } }, push(res, `${why}; call ≈ ${sgn1(ce)}BB, gần hoà vốn → bỏ hoặc call đều được (bài yếu hơn trong bảng call vẫn được call).`)); }
     if (R3.kind === "3bet") res.reason.push(`Vì sao không 3-bet: raise lên ~${fmt(R3.size)}BB thì ${op} bỏ khoảng ${Math.round(R3.fe * 100)}%, trong khi cần họ bỏ ≥${Math.round(R3.feNeed * 100)}% mới có lời ngay. Còn lại ~${Math.round(R3.p4 * 100)}% họ all-in đè (bạn phải bỏ, mất ${fmt(R3.risk)}BB), và khi họ call thì ${hand} chỉ thắng ~${Math.round(R3.eqc * 100)}% vì gặp toàn bài mạnh hơn.`);
     if (((!inBlind && o.call.ev >= 0.15) || (hp === "BB" && o.call.ev >= 0.3)) && E > 25) return Object.assign(res, { act: "close", title: "SÁT NÚT", sub: `${ctx}. Bỏ hoặc call đều được`, chart: { set: cs, label: `Bài call khi ${op} mở raise` } },
       push(res, `Theo tỷ lệ, call ${hand} lời chút ít (thắng ~${Math.round(o.eq * 100)}%, sau khi trừ bất lợi còn ~${Math.round(o.eq * o.real * 100)}%, cần ${Math.round(o.need * 100)}%).`),
@@ -1857,7 +1873,7 @@ function decide_(st) {
 
   // ---- 5. Có người limp ----
   if (callsB.length) {
-    try { res.opts = optionsLimp(st, { limpers: callsB, hp, after }); } catch (e) {}
+    try { res.opts = optionsLimp(st, { limpers: callsB, hp, after }); } catch (e) { _swallow(e); }
     const lo = res.opts;
     const evs = lo ? (lo.limp.check ? `Raise so với check ≈ ${lo.iso.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.iso.ev * 10) / 10)}BB (ước tính).` : `Raise ép ≈ ${lo.iso.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.iso.ev * 10) / 10)}BB, limp theo ≈ ${lo.limp.ev >= 0 ? "+" : ""}${fmt(Math.round(lo.limp.ev * 10) / 10)}BB so với bỏ (ước tính).`) : "";
     const ctxL = `${callsB.join(", ")} limp`;
@@ -1887,7 +1903,9 @@ function decide_(st) {
     const lateP = ["HJ", "CO", "BTN"].includes(hp);
     const s = rset(lateP ? R.ISO : R.ISO_EARLY);
     if (s.has(hand)) return Object.assign(res, { act: "raise", title: `RAISE ${fmt(lo ? lo.iso.size : 3 + callsB.length)}BB`, sub: ctxL, chart: { set: s, label: "Bài raise ép khi có người limp" } }, push(res, "Raise to để loại bớt người, giành chủ động và có thể ăn ngay pot. " + evs));
-    const ol = rset(R.OVERLIMP);
+    // v3.33: bài đủ mạnh để raise ép ở vị trí muộn (bảng ISO) mà ở đây không raise ép thì ít nhất cũng limp theo được như bài yếu hơn
+    // (trước: SB T8s limp theo nhưng T9s bỏ, vì T9s thuộc bảng ISO vị trí muộn, không thuộc bảng limp theo)
+    const ol = new Set([...rset(R.OVERLIMP), ...rset(R.ISO)]);
     if ((lateP || hp === "SB") && ol.has(hand) && lo && lo.limp.ev > 0) return Object.assign(res, { act: "call", accept: ["call", "raise"], title: "LIMP THEO (CALL 1BB)", sub: ctxL, chart: { set: ol, label: "Bài limp theo có vị trí" } },
       push(res, "Đôi nhỏ / bài đồng chất nối: rẻ để xem flop trong pot nhiều người, trúng sám/sảnh/thùng thì ăn lớn. " + evs));
     if (lo && Math.max(lo.iso.ev, lateP ? lo.limp.ev : -9) >= 0.3) { const useIso = lo.iso.ev >= lo.limp.ev || !lateP; return Object.assign(res, { act: "close", closeRaise: useIso, closeAlt: useIso ? "raise" : "call", title: "SÁT NÚT", sub: `${ctxL}: bỏ hoặc ${useIso ? "raise ép" : "limp theo"}`, chart: { set: s, label: "Bài raise ép khi có người limp" } }, push(res, `${hand} ở ranh giới bảng. ${evs}`)); }
@@ -1935,7 +1953,7 @@ function decide_(st) {
   const widen = pressure(st) && isBig(st) && late;
   const s = widen ? adjust(rset(R.OPEN[rk(st, hp)]), 1.35) : rset(R.OPEN[rk(st, hp)]);
   // ô EV tính trước mọi nhánh (kể cả nhánh "all-in thay vì raise nhỏ") để Tra cứu/Luyện tập luôn có số; ≤25BB luôn có mốc all-in
-  try { res.opts = optionsRFI(st, after, s, H <= 25 ? (late && H <= 20 ? new Set([...rset(R.JAM_16_20)].filter(c => shoveSet(H, rk(st, hp)).has(c))) : shoveSet(H, rk(st, hp))) : null); } catch (e) {}
+  try { res.opts = optionsRFI(st, after, s, H <= 25 ? (late && H <= 20 ? new Set([...rset(R.JAM_16_20)].filter(c => shoveSet(H, rk(st, hp)).has(c))) : shoveSet(H, rk(st, hp))) : null); } catch (e) { _swallow(e); }
   if (late && H >= 16 && H <= 20) {
     const jam = new Set([...rset(R.JAM_16_20)].filter(c => shoveSet(H, rk(st, hp)).has(c)));
     if (jam.has(hand)) return Object.assign(res, { act: "allin", accept: ["allin", "raise"], title: "ALL-IN", sub: `Chưa ai vào pot, bạn ở ${hp} với ${fmt(H)}BB`, chart: { set: jam, label: `Bài nên all-in thay vì raise nhỏ (${hp}, 16–20BB)` } },
@@ -2071,9 +2089,11 @@ function jamVsOpen(st, c, jamR, fixedCall) {
     if (tbl[x] === undefined) tbl[x] = eqClsVsSet(x, new Set(base), new Set(), 1500);
     if (!extra || noExtra) return tbl[x];
     // cặp bài–bài dùng chung 2 chiều (x thắng extra = 1 − extra thắng x)
-    const k2 = x < extra ? x + "|" + extra : extra + "|" + x;
-    if (_eqVsRangeCache[k2] === undefined) _eqVsRangeCache[k2] = x < extra ? eqClsVsSet(x, new Set([extra]), new Set(), 400) : 1 - eqClsVsSet(extra, new Set([x]), new Set(), 400);
-    const e2 = x < extra ? _eqVsRangeCache[k2] : 1 - _eqVsRangeCache[k2];
+    // v3.33: khoá theo cặp đã sắp (lo|hi) và LUÔN lưu % thắng của lo trước hi. Bản cũ lưu % thắng của bài hỏi trước nhưng đọc theo
+    // thứ tự sắp → nếu cặp được tính lần đầu theo chiều ngược, số bị đảo (44 vs 99 thành 81% thay vì 19%): kết quả phụ thuộc lần tra trước
+    const lo = x < extra ? x : extra, hi = x < extra ? extra : x, k2 = lo + "|" + hi;
+    if (_eqVsRangeCache[k2] === undefined) _eqVsRangeCache[k2] = eqClsVsSet(lo, new Set([hi]), new Set(), 400);
+    const e2 = x === lo ? _eqVsRangeCache[k2] : 1 - _eqVsRangeCache[k2];
     return (tbl[x] * nB + e2 * nH) / (nB + nH);
   };
   const callSetOf = (src, need, noExtra) => { const cs = new Set(); src.forEach(x => { if (eqOf(x, noExtra) >= need) cs.add(x); }); return cs; };
@@ -2148,7 +2168,7 @@ function optionsRFI(st, after, openSet, jamSet) {
   const ALLS = rset(allClasses().join(", "));
   const E0 = Math.min(H, 100), shortS = E0 <= 25;
   // phản ứng của từng người phía sau trước lượt raise nhỏ
-  let pFoldAll = 1, p3any = 0, callSets = [], threeSets = [];
+  let pFoldAll = 1, p3any = 0, callSets = [], threeSets = [], w3 = [];
   for (const p of after) {
     // stack ≤25BB: người phía sau "3-bet" thực chất là all-in đè, range rộng hơn bảng 3-bet sâu (dùng bảng all-in đè theo stack)
     const t3 = shortS ? rset(reshoveTxt(rk(st, hp), p, Math.min(E0, stackOf(st, p)), false)) : rset(early ? R.THREEBET_VS_EARLY : R.THREEBET_VS_LATE);
@@ -2156,11 +2176,14 @@ function optionsRFI(st, after, openSet, jamSet) {
     // tần suất thủ thực tế (có ante, BB được giá tốt nên thủ rộng hơn bảng call chặt của app)
     const p3 = pctOf(t3), pc = p === "BB" ? Math.max(pctOf(cl), early ? 0.32 : 0.45) : p === "SB" ? Math.max(pctOf(cl) * 0.5, early ? 0.03 : 0.08) : Math.max(pctOf(cl), early ? 0.05 : 0.08);
     p3any += pFoldAll * p3; // xác suất người này là người đầu tiên 3bet
+    w3.push({ p, w: pFoldAll * p3 });
     callSets.push({ p, set: cl, w: pFoldAll * (1 - p3) * pc });
     threeSets.push(t3);
     pFoldAll *= Math.max(0, 1 - p3 - pc);
   }
   const pCall = Math.max(0, 1 - pFoldAll - p3any);
+  // v3.33: người 3-bet chính (khả năng cao nhất) — bị 3-bet rồi all-in thì chỉ tranh tới stack của NGƯỜI ĐÓ (trước đây dùng stack của bạn)
+  const main3 = w3.sort((a, b) => b.w - a.w)[0];
   const mainCall = callSets.sort((a, b) => b.w - a.w)[0];
   const eqc = mainCall ? eqVsSet(st, mainCall.set, 5000) : 0.5;
   const ipVsCaller = mainCall ? !["SB", "BB"].includes(hp) || (hp === "SB" && false) : true;
@@ -2174,13 +2197,14 @@ function optionsRFI(st, after, openSet, jamSet) {
   const evOf = (eqc_, strong_, eq3_, parts) => {
     const r_ = Math.max(0.45, realize(hand_, mainCall && ["SB", "BB"].includes(mainCall.p) ? hp !== "SB" : false) - Math.max(0, 0.45 - eqc_) * 1.5);
     // bị 3bet/all-in đè: bài mạnh (hoặc stack ngắn, đã cam kết) chọn theo hết hoặc bỏ, cái nào lời hơn; stack sâu bài thường thì bỏ
-    const evGo = eq3_ * (2 * E + dead) - (E - heroIn);
+    const Eg = main3 ? Math.max(Rs, Math.min(E, stackOf(st, main3.p))) : E;
+    const evGo = eq3_ * (2 * Eg + dead) - (Eg - heroIn);
     const ev3_ = strong_ || shortS ? Math.max(-(Rs - heroIn), evGo) : -(Rs - heroIn); // bị 3bet: bài mạnh chọn all-in hoặc bỏ, cái nào lời hơn
     // bài rất mạnh khi bị call còn ăn thêm chip sau flop (implied): phần lợi thế tỷ lệ thắng × phần stack còn lại đối thủ thường bỏ vào
     const implied = Math.max(0, eqc_ - 0.55) * 0.6 * Math.max(0, E - Rs);
     const potC = 2 * Rs + dead - 1, vCall = eqc_ * r_ * potC - (Rs - heroIn) + implied;
     if (parts) Object.assign(parts, { dead, pf: pFoldAll, pc: pCall, p3: p3any, potC, eqc: eqc_, r: r_, risk: Rs - heroIn, implied, vCall, eq3: eq3_, ev3: ev3_, go3: (strong_ || shortS) && evGo > -(Rs - heroIn), E,
-      a: pFoldAll * dead, b: pCall * vCall, c: p3any * ev3_ });
+      a: pFoldAll * dead, b: pCall * vCall, c: p3any * ev3_, v3: main3 && main3.p, Eg, canGo: !!(strong_ || shortS) });
     return pFoldAll * dead + pCall * vCall + p3any * ev3_;
   };
   let hand_ = hand;
@@ -2190,7 +2214,7 @@ function optionsRFI(st, after, openSet, jamSet) {
   let calib = 0;
   if (openSet && openSet.size && mainCall) {
     let m = null; for (let i = ORDER.length - 1; i >= 0; i--) if (openSet.has(ORDER[i])) { m = ORDER[i]; break; }
-    if (m) { calib = minEvIn(st, openSet, mainCall.set, (e, c) => { hand_ = c; const v = evOf(e, false, shortS ? eqVsSet(Object.assign({}, st, { hand: c, heroCards: null }), set3, 500) : 0.4); hand_ = hand; return v; }, "R" + hp + Rs + JSON.stringify([pFoldAll, pCall, p3any])); evRaise -= calib; }
+    if (m) { calib = minEvIn(st, openSet, mainCall.set, (e, c) => { hand_ = c; const v = evOf(e, false, shortS ? eqVsSet(Object.assign({}, st, { hand: c, heroCards: null }), set3, 500) : 0.4); hand_ = hand; return v; }, "R" + hp + Rs + JSON.stringify([pFoldAll, pCall, p3any, Math.round(E * 10), Math.round(dead * 100), shortS, set3.size, main3 && main3.p, main3 && Math.round(stackOf(st, main3.p) * 10)]) /* v3.33: khoá đủ mọi thứ evOf phụ thuộc → không dùng nhầm mốc của tình huống khác */); evRaise -= calib; }
   }
   // all-in: mỗi người phía sau call với phần bài mạnh nhất (stack càng ngắn họ call càng rộng)
   // người phía sau call all-in chặt hơn khi người đẩy ở vị trí sớm (range all-in sớm mạnh hơn)
@@ -2209,7 +2233,9 @@ function optionsRFI(st, after, openSet, jamSet) {
   // ≤15BB: bảng chuẩn chỉ có all-in/bỏ (Nash). Raise nhỏ và all-in dùng chung một mốc hiệu chỉnh (bảng Nash) để so sánh công bằng,
   // không lấy bảng mở raise stack sâu làm mốc cho raise nhỏ (làm raise nhỏ trông lời hơn all-in một cách giả tạo).
   // 16–20BB ở vị trí muộn với bài thuộc bảng "all-in thay vì raise nhỏ": cũng so trên cùng mốc Nash.
-  if (calibJ && (E <= 15 || (E <= 20 && jamSet.has(hand) && rset(R.JAM_16_20).has(hand)))) { evRaise += calib - calibJ; calib = calibJ; }
+  // v3.33: mốc hiệu chỉnh là của TÌNH HUỐNG, không của từng bài — trước đây 16–20BB chỉ bài thuộc bảng "all-in thay vì raise" mới đổi mốc
+  // → EV raise nhảy ~1BB giữa 55 và 44 (55 bị bỏ, 44 được raise). Giờ ≤15BB, và 16–20BB ở HJ/CO/BTN/SB (nơi có bảng all-in thay vì raise), dùng mốc Nash cho MỌI bài.
+  if (calibJ && (E <= 15 || (E <= 20 && jamSet && jamSet.size && ["HJ", "CO", "BTN", "SB"].includes(hp)))) { evRaise += calib - calibJ; calib = calibJ; }
   // SB limp (call thêm 0,5BB): BB raise ép ~30% (bạn thường bỏ, mất 0,5), còn lại BB check → xem flop pot 3BB
   let limp = null;
   if (hp === "SB") {
@@ -2276,7 +2302,7 @@ function optionsLimp(st, o) {
       const potNow = dead, deadJ = potNow - 1 - heroIn; // dead của optionsLimp đã gồm blind của bạn
       const j = jamVsOpen(st, { op, E, sz: 1, dead: deadJ, potNow, heroIn, vSet: limpRange }, jamR);
       out.allin = Object.assign({ kind: "allin", vsLimp: true }, j);
-    } catch (e) {}
+    } catch (e) { _swallow(e); }
   }
   return out;
 }
@@ -2313,7 +2339,9 @@ function optionsVs3bet(st, v, E) {
   if (squeeze && !limp) t3 = topOf(t3, 0.85); // squeeze chặt hơn 3bet thường một chút
   const heroCards = st.heroCards || combosOfClass(hand)[0], deadC = new Set(heroCards);
   // bài bạn có thể all-in đè: sau khi limp thì range rộng hơn (gần bảng all-in theo stack)
-  const jamSet = limp ? new Set([...shoveSet(Math.min(20, E), rk(st, hp))]) : rset(early ? R.VS_3BET_JAM : R.VS_3BET_JAM_LATE); jamSet.add(hand);
+  // v3.33: SAO CHÉP trước khi thêm bài của bạn — bản cũ .add() thẳng vào range dùng chung (bộ nhớ đệm rset) → range all-in đè
+  // phình dần theo mỗi lần tra cứu, kết quả phụ thuộc lịch sử (A3s BTN bị 3-bet: lúc đầu all-in, sau vài trăm lần tra thành call)
+  const jamSet = limp ? new Set([...shoveSet(Math.min(20, E), rk(st, hp))]) : new Set(rset(early ? R.VS_3BET_JAM : R.VS_3BET_JAM_LATE)); jamSet.add(hand);
   const needV = (E - sizeV) / (dead + 2 * E);
   const callSet = new Set();
   t3.forEach(c => { if (eqClsVsSet(c, jamSet, new Set(), 2500) >= needV) callSet.add(c); });
@@ -2610,7 +2638,8 @@ function icmPushChart(st, start) {
       v += pA * vA; ev[i] = v; ph_[i] += ((v > vF ? 1 : 0) - ph_[i]) * a; }
     C.forEach((x, j) => x.f = f[j]);
   }
-  const set = new Set(ORDER.filter((k, i) => ph_[i] >= 0.5));
+  // v3.33: bảng hiển thị = những bài mà all-in có EV tiền thưởng > bỏ trước chiến lược cuối của người theo (khớp đúng quyết định từng bài)
+  const set = new Set(ORDER.filter((k, i) => ev[i] > vF));
   C.forEach((x, j) => { x.w = pc[j]; x.set = new Set(ORDER.filter((k, i) => pc[j][i] >= 0.5)); });
   const slope = icmSlope(F, hp) || 1e-9;
   // chi tiết cho bài của bạn (gộp các người theo để công thức 1 dòng cộng lại khớp)
@@ -2670,8 +2699,13 @@ function applyIcm(r, st) {
     if (P && F.S[v] !== undefined && P.pf >= 0) { const Rs = R1.size, rest = pot0 - hIn - posted(v), q = Math.max(0, Math.min(1, P.eqc * P.r));
       const c = pg(Rs, v, Rs, rest + 2 * Rs, q, q > 0.02 ? (P.implied || 0) / q : 0);
       const br = [{ t: "cả bàn bỏ", p: P.pf, d: M(L({ [hp]: Rs }, pot0 - hIn + Rs), hp) }, { t: `bị ${v} call rồi thắng pot`, p: P.pc * q, d: c.w }, { t: `bị ${v} call rồi thua`, p: P.pc * (1 - q), d: c.l }];
-      if (P.go3) { const E3 = P.E || Rs * 3, z = pg(E3, v, E3, rest + 2 * E3, P.eq3 || 0, 0); br.push({ t: "bị 3-bet, theo all-in và thắng", p: P.p3 * (P.eq3 || 0), d: z.w }, { t: "bị 3-bet, theo all-in và thua", p: P.p3 * (1 - (P.eq3 || 0)), d: z.l }); }
-      else br.push({ t: "bị 3-bet rồi bỏ", p: P.p3, d: M(L({ [hp]: Rs, [v]: Math.min(F.S[v], 3 * Rs) }, rest + Rs + Math.min(F.S[v], 3 * Rs) + posted(v)), v) });
+      // v3.33: bị 3-bet → đối đầu NGƯỜI 3-bet (v3) tới stack của họ; theo ICM chọn cái tốt hơn giữa theo all-in và bỏ (trước đây
+      // giữ lựa chọn của mô hình chip và dùng stack của bạn → AKo mở raise ở bàn cuối ra −4,5BB)
+      const v3 = P.v3 && F.S[P.v3] !== undefined ? P.v3 : v, rest3 = pot0 - hIn - posted(v3);
+      const f3 = M(L({ [hp]: Rs, [v3]: Math.min(F.S[v3], Math.max(3 * Rs, Rs + 0.01)) }, rest3 + Rs + Math.min(F.S[v3], 3 * Rs) + posted(v3)), v3), vf3 = V(f3);
+      let go = null; if (P.canGo) { const E3 = Math.max(Rs, Math.min(F.S[hp], F.S[v3])), z = pg(E3, v3, E3, rest3 + 2 * E3, P.eq3 || 0, 0), e3 = P.eq3 || 0, gv = e3 * V(z.w) + (1 - e3) * V(z.l); if (gv > vf3) go = { z, e3 }; }
+      if (go) br.push({ t: `bị ${v3} 3-bet, theo all-in và thắng`, p: P.p3 * go.e3, d: go.z.w }, { t: `bị ${v3} 3-bet, theo all-in và thua`, p: P.p3 * (1 - go.e3), d: go.z.l });
+      else br.push({ t: `bị ${v3} 3-bet rồi bỏ`, p: P.p3, d: f3 });
       opt(R1, br, P.calib || R1.calib); }
     const Lm = o.limp, q2 = Lm && Lm.parts; if (Lm && q2 && hp === "SB" && F.S.BB !== undefined) { const q = Math.max(0, Math.min(1, Lm.eqc * q2.r)), c = pg(1, "BB", 1, q2.pot, q, 0), pI = Lm.pIso || 0;
       opt(Lm, [{ t: "BB check, bạn thắng pot", p: (1 - pI) * q, d: c.w }, { t: "BB check, bạn thua", p: (1 - pI) * (1 - q), d: c.l }, { t: "BB raise, bạn bỏ", p: pI, d: M(L({ [hp]: 1, BB: 3 }, q2.pot + 2), "BB") }], q2.calib || Lm.calib); }
@@ -2849,7 +2883,7 @@ function optRows(o, H, r, noDeep) {
   }
   if (o.kind === "shove") {
     rows[0].desc = o.heroIn > 0 ? `mất ${n(o.heroIn)}BB đã đặt, không mất thêm` : "không mất thêm chip";
-    rows.push({ k: "call", label: (o.commit >= o.H - 0.05 ? "CALL ALL-IN " : "CALL ") + n(o.call.amt), ev: o.call.icmEv != null ? o.call.icmEv : o.call.ev, unit: o.call.icmEv != null ? "icm" : "chip", desc: `thắng ${p(o.call.eq)}, cần ${p(o.call.needAdj)}${o.call.icmEv != null ? " · theo ICM" : ""}` });
+    rows.push({ k: "call", label: (o.commit >= o.H - 0.05 ? "CALL ALL-IN " : "CALL ") + n(o.call.amt), ev: o.call.icmEv != null ? o.call.icmEv : o.margin > 0.001 ? o.call.ev - o.margin * o.pot : o.call.ev, unit: o.call.icmEv != null ? "icm" : "chip", desc: `thắng ${p(o.call.eq)}, cần ${p(o.call.needAdj)}${o.call.icmEv != null ? " · theo ICM" : o.margin > 0.001 ? " · đã trừ biên an toàn giai đoạn" : ""}` });
     rows[0].unit = rows[1].unit;
     return rows;
   }
@@ -2874,6 +2908,13 @@ function recEv(r, rows) {
 }
 // Đồng bộ phương án ↔ ô EV: chênh >0,3BB thì không được khuyên ngược số (đổi thành SÁT NÚT / chấp nhận thêm);
 // chênh nhỏ (0,05–0,3BB, trong sai số mô hình) thì giữ theo bảng Nash/bảng chuẩn và ghi rõ "sát nút".
+// v3.33: chuyển sang BỎ mà một lựa chọn khác (call/limp/raise) chỉ kém bỏ ≤ 0,3BB (trong sai số) → SÁT NÚT thay vì bỏ hẳn,
+// để bài mạnh hơn không bị bỏ trong khi bài yếu hơn (cùng chỗ) được khuyên call
+function nearTie(r, rows, best) {
+  if (best.k !== "fold") return;
+  const alt = rows.filter(o => o.k !== "fold" && o.k !== "allin" && o.ev !== null && o.ev >= best.ev - 0.3).sort((a, b) => b.ev - a.ev)[0];
+  if (alt) Object.assign(r, { act: "close", closeAlt: alt.k, closeRaise: alt.k === "raise", title: "SÁT NÚT", sub: (r.sub || "") + `: bỏ hoặc ${alt.label.replace(/ [\d,]+$/, "").toLowerCase()} đều được` });
+}
 function syncOpts(r, st) {
   if (!r || !r.opts || r.opts.kind === "shove" || !["fold", "raise", "allin", "call", "close"].includes(r.act)) return r;
   const rows = optRows(r.opts, st.stack, r, true).filter(o => o.ev !== null); // ô all-in stack sâu chỉ để tham khảo
@@ -2890,6 +2931,7 @@ function syncOpts(r, st) {
   if (J && J.icm && aRow && (r.act === "allin" || (r.act === "close" && r.closeAlt === "allin")) && aRow.ev < -0.2 && best.k !== "allin" && best.ev >= aRow.ev + 0.2) {
     const x = J.icm, ttl = best.k === "fold" ? "BỎ BÀI" : best.label;
     Object.assign(r, { act: best.k, title: ttl, closeAlt: undefined, closeRaise: undefined, accept: undefined, icmJam: true, sub: (r.sub || "").replace(/[.:] ?(Bỏ hoặc|bỏ hoặc).*$/, "") });
+    nearTie(r, rows, best);
     r.reason.push(`${icmTag(x)}: all-in theo chip ${f1(J.ev)}BB nhưng tính theo tiền thưởng chỉ ≈ ${f1(aRow.ev)}BB${x.needIcm !== null && x.needChip !== null ? ` (bị ${x.v} theo cần thắng ≥ ${Math.round(x.needIcm * 100)}% thay vì ${Math.round(x.needChip * 100)}% theo chip)` : ""} → ${best.k === "fold" ? "bỏ" : name}. ${x.bust ? "Thua là bị loại" : "Thua là tụt thành stack ngắn"}, phần thắng thêm không bù được.`);
     return r;
   }
@@ -2916,6 +2958,17 @@ function syncOpts(r, st) {
       r.reason.push(best.k === "call"
         ? `Bảng chuẩn để bỏ, nhưng giá call rẻ nên theo tỷ lệ pot call lời ≈ ${f1(best.ev)}BB (ước tính) → sát nút: chơi sau flop chắc tay thì call, không thì bỏ.`
         : `Bảng chuẩn để bỏ, nhưng tính theo tỷ lệ người bỏ và tỷ lệ thắng khi bị theo thì ${name} lời ≈ ${f1(best.ev)}BB → sát nút: bàn hay bỏ bài thì ${name}, bàn hay theo thì bỏ.`);
+    } else if (rec < 0 && gap >= 0.5) {
+      // v3.33: phương án đang khuyên LỖ (EV < 0) trong khi có lựa chọn tốt hơn ≥ 0,5BB (kể cả bỏ = 0) → không khuyên lựa chọn lỗ
+      const oldT = (r.title || "").replace(/^[^\d]+/, m => m.toLowerCase()), ttl = best.k === "fold" ? "BỎ BÀI" : best.k === "allin" ? "ALL-IN" : best.label;
+      Object.assign(r, { act: best.k, title: ttl, closeAlt: undefined, closeRaise: undefined, accept: undefined });
+      nearTie(r, rows, best);
+      r.reason.push(`Tính ra ${oldT} lỗ ≈ ${f1(rec)}BB${J && J.icm || (rows.some(o => o.unit === "icm")) ? " (theo tiền thưởng)" : ""}, còn ${best.k === "fold" ? "bỏ bài (0BB)" : `${name} ≈ ${f1(best.ev)}BB`} tốt hơn ${fmt(Math.round(gap * 10) / 10)}BB → app khuyên ${best.k === "fold" ? "bỏ" : name}.`);
+    } else if (gap >= 1 && best.ev >= clear && best.k !== "fold") {
+      // v3.33: chênh ≥ 1BB (gấp hơn 3 lần sai số mô hình) thì không còn là "nhỉnh hơn": khuyên thẳng lựa chọn tốt hơn, lựa chọn cũ vẫn chấp nhận được
+      const old = r.act, oldT = (r.title || "").replace(/^[^\d]+/, m => m.toLowerCase()), ttl = best.k === "allin" ? "ALL-IN" : best.label;
+      Object.assign(r, { act: best.k, title: ttl, closeAlt: undefined, closeRaise: undefined, accept: Array.from(new Set([best.k, old].concat(r.accept || []))) });
+      r.reason.push(`Tính ra ${name} lời hơn rõ: ≈ ${f1(best.ev)}BB so với ${oldT} ≈ ${f1(rec)}BB (chênh ${fmt(Math.round(gap * 10) / 10)}BB, lớn hơn nhiều sai số mô hình) → app khuyên ${name}; ${oldT} vẫn chấp nhận được.`);
     } else {
       r.accept = Array.from(new Set([r.act].concat(r.accept || [], [best.k])));
       r.reason.push(`Ô EV ước tính cho ${name} nhỉnh hơn ≈ ${fmt(Math.round(gap * 10) / 10)}BB: cả hai đều chấp nhận được.`);
@@ -3118,6 +3171,7 @@ function explainOpts(r, st) {
   const srcOf = k => k === "raise" ? (o.kind === "limp" ? o.iso : o.raise) : k === "call" ? (o.kind === "vsopen" || o.kind === "vs3" ? o.call : o.limp) : null;
   const add = (k, label, ev, lines) => { if (k === "allin" && ev !== null && o.kind !== "shove" && JM && JM.icm) { ev = JM.icm.evBB; lines = lines.concat(icmLines(JM)); }
     if (k === "call" && ev !== null && o.call && o.call.icm && (o.kind === "vsopen" || o.kind === "vs3")) { ev = o.call.icm.evBB; lines = lines.concat(callIcmLines(o.call)); }
+    else if (k === "call" && o.kind === "shove" && o.call.icmEv == null && o.margin > 0.001) { lines = lines.concat([`Giai đoạn ${PHASES[o.phase] ? PHASES[o.phase].name : ""}: chưa tính được ICM thật nên trừ biên an toàn ${Math.round(o.margin * 100)}% × pot ${N(o.pot)}BB = ${N(o.margin * o.pot)}BB → EV ≈ ${S(ev - o.margin * o.pot)}BB (theo chip thuần ${S(ev)}BB).`]); ev = ev - o.margin * o.pot; }
     else if (k === "call" && o.kind === "shove" && o.call.icmEv != null) { lines = lines.concat([`Theo tiền thưởng (ICM${o.icm && o.icm.fgs || (o.icmMulti && o.icmMulti.F && o.icmMulti.F.fgs) ? " + FGS" : ""}): EV call ≈ ${S(o.call.icmEv)}BB (theo chip ${S(ev)}BB) — ${o.icmMulti && o.icmMulti.evBB !== undefined ? `tính qua ${o.icmMulti.outcomes} kết quả pot chính / pot phụ, so với khi bạn bỏ và họ vẫn đánh với nhau` : o.icm ? `bỏ ${Q(o.icm.fold)}% quỹ, thắng ${Q(o.icm.win)}%, thua ${Q(o.icm.lose)}%${o.icm.mix ? ", gộp cả khả năng người phía sau vào theo" : ""}` : ""}.`]); ev = o.call.icmEv; }
     else if (ev !== null && k !== "allin" && srcOf(k) && srcOf(k).icm && srcOf(k).icm.branches) { const J = srcOf(k); lines = lines.concat(brIcmLines(J, ev)); ev = J.icm.evBB; }
     rows.push({ k, label, ev, tag: tagOf(k), lines: lines.filter(Boolean) }); };
@@ -3748,9 +3802,10 @@ function postflop(inp) {
   const evAt = (Ltot, f, capFn, Rr, seed) => pfStreetEV({ hero, board, deadPot, L: Ltot, heroPut0, Rr, iters: IT(2500), rng: pfRng(seed),
     opps: oppsIn.map((o, k) => { const sp = pfContSpec(lists[k], board, f, capFn(o, k), cache); return { list: lists[k], stack: o.stack == null ? Infinity : +o.stack, put: +o.put || 0, cont: sp.cont, extra: sp.extra, fold1: sp.fold }; }) });
   if (bet > 0) {
-    const need = bet / (pot + 2 * bet);
-    res.need = need; res.toCall = bet;
-    say(`Call ${B(bet)} vào pot ${B(pot + bet)}: cần thắng ≥ ${P(need)}.${river ? "" : ` Sau khi trừ bất lợi ${ip ? "" : "đánh trước, "}còn bài chưa ra: ~${P(eqR)}.`}`);
+    // v3.33: thiếu chip để theo hết bet → chỉ theo được phần bằng stack, phần bet thừa trả lại người bet → mức cần tính theo phần theo được
+    const cEff = Math.min(bet, stack), need = cEff / (pot + 2 * cEff);
+    res.need = need; res.toCall = cEff;
+    say(`Call ${B(cEff)}${cEff < bet - 0.05 ? ` (all-in, bạn chỉ còn ${B(stack)}; phần bet thừa ${B(bet - cEff)} trả lại đối thủ)` : ""} vào pot ${B(pot + cEff)}: cần thắng ≥ ${P(need)}.${river ? "" : ` Sau khi trừ bất lợi ${ip ? "" : "đánh trước, "}còn bài chưa ra: ~${P(eqR)}.`}`);
     const raiseTo0 = Math.round(bet * 3 * 10) / 10;
     const jam = stack > 0 && (raiseTo0 >= stack * 0.45 || stack <= pot + bet);
     const raiseTo = jam ? stack : raiseTo0;
@@ -3776,7 +3831,7 @@ function postflop(inp) {
     if (IC) { const P = pot + bet, c = Math.min(bet, stack), refund = Math.max(0, bet - c);
       const ic = IC.conv(P - refund, c, 0, 0, evCall); // gọi: không ai bỏ; thắng = pot (trừ phần trả lại), thua = mất c
       let ir = null; if (canRaise && evRaise > -Infinity) { const X = Math.min(stack, raiseTo), Y = Math.min(IC.vS, Math.max(0, X - bet)); ir = IC.conv(P, Math.min(X, bet + Y), Y, feR, evRaise); }
-      res.icmPost = { call: ic.evBB, raise: ir ? ir.evBB : null, chipCall: evCall, chipRaise: evRaise, slope: IC.slope, base: ic.base, F: Fsum(IC.F), callW: ic.w, callL: ic.l };
+      res.icmPost = { call: ic.evBB, raise: ir ? ir.evBB : null, chipCall: evCall, chipRaise: evRaise > -Infinity ? evRaise : null, slope: IC.slope, base: ic.base, F: Fsum(IC.F), callW: ic.w, callL: ic.l };
       res.evCall = evCall = ic.evBB; if (ir) res.evRaise = evRaise = ir.evBB; }
     const m = 0.03 * (pot + bet);
     if (evRaise > Math.max(evCall, 0) + (strong ? m : 0.1 * (pot + bet)) && (strong || evRaise > 0)) {
@@ -5789,7 +5844,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.32";
+var VER_RG = "3.33";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -7297,7 +7352,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.32 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.33 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
