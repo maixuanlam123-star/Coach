@@ -914,6 +914,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
       <div class="row" style="justify-content:space-between"><div class="lbl">Số người mỗi bàn</div><div class="seg" id="sim-max"><button data-v="8">Bàn 8 người</button><button data-v="9">Bàn 9 người</button></div></div>
       <div class="row" style="justify-content:space-between"><div class="lbl">Tốc độ lên blind</div><div class="seg" id="sim-speed"><button data-v="turbo">Turbo · 6 ván/level</button><button data-v="normal">Thường · 10 ván</button></div></div>
       <label class="toggle"><input type="checkbox" id="sim-hint"> Hiện gợi ý của Coach khi đến lượt bạn</label>
+      <p class="foot" id="sim-icm-note">ICM: Coach của bạn tính ICM đầy đủ (giai đoạn tự xác định theo số người còn lại). Bot chơi theo bảng chuẩn + biên an toàn theo giai đoạn, <b>không tính ICM đầy đủ</b> (để giả lập không giật) — nên bot có thể theo/đẩy rộng hơn người chơi ICM chặt ở bong bóng.</p>
       <div class="pg-sum" id="sim-sum"></div>
       <button class="btn primary" id="sim-go">Đăng ký và vào bàn</button>
       <div class="foot">Mỗi người bắt đầu với 20.000 chip (100BB). BB ante từ level 3. Bạn ngồi một bàn 8 hoặc 9 người tùy chọn; các bàn khác được mô phỏng, người bị loại ở bàn bạn sẽ được thay bằng người chuyển từ bàn khác, đến khi còn đủ một bàn là bàn chung kết.</div>
@@ -1079,7 +1080,7 @@ body:not(.mode-look) .top-r { grid-template-columns: auto auto; }
   </div>
 </div>
   <div class="app-foot">
-  <p class="copyright">Poker Coach <b>v3.30</b> · bản cập nhật 09/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
+  <p class="copyright">Poker Coach <b>v3.31</b> · bản cập nhật 08/12/2026<br>© 2026 Mai Xuân Lâm. Bản quyền thuộc về Mai Xuân Lâm.</p>
   </div>
 </div>
 
@@ -1593,9 +1594,9 @@ function normInput(st) {
     if (a !== "raise" || !(z > 0) || z >= 2) continue;
     if (acts === st.acts) { acts = Object.assign({}, acts); sizes = Object.assign({}, sizes); }
     const sk = st.stacks && +st.stacks[p];
-    if (z <= 1) { acts[p] = "call"; delete sizes[p]; }
+    if (z <= 1) { acts[p] = "call"; delete sizes[p]; warn.push(`${p} raise ${fmt(z)}BB (≤ 1BB, không đủ một lần raise): app hiểu là limp/call 1BB. Nếu nhập nhầm đơn vị (chip thay vì BB), hãy sửa lại.`); }
     else if (sk > 0 && sk <= z + 0.05) { acts[p] = "allin"; }
-    else { sizes[p] = 2; warn.push(`${p} raise ${fmt(z)}BB nhỏ hơn mức tối thiểu (2BB): app tính như raise 2BB.`); }
+    else { sizes[p] = 2; warn.push(`${p} raise ${fmt(z)}BB nhỏ hơn mức tối thiểu (2BB): app tính như raise 2BB. Nếu đó là all-in thiếu (hết stack), nhập stack của ${p} hoặc chọn "all-in".`); }
   }
   if (acts !== st.acts) { st.acts = acts; st.sizes = sizes; }
   if (warn.length) st.warn = warn;
@@ -1606,16 +1607,20 @@ function decide(st) {
   _effK = 2.5 / (1.5 + anteOf(st));
   let r; try { r = decide_(st); } finally { _effK = 1; }
   if (r && st.warn && st.warn.length) (r.reason = r.reason || []).unshift(...st.warn);
+  const tw = r ? tourWarn(st) : []; if (tw.length) { (r.reason = r.reason || []).unshift(...tw.map(x => "⚠ " + x)); r.tourWarn = tw; }
+  // v3.31 (I14): lỗi khi tính ICM không bị nuốt: ghi r.icmError, báo đang dùng số theo chip
+  if (r && r.opts) { try { applyIcm(r, st); } catch (e) { r.icmError = String(e && e.message || e); (r.reason = r.reason || []).unshift(`⚠ Không tính được ICM (${r.icmError}): các ô đang hiện EV theo chip.`);
+    const strip = J => { if (J && J.icm) delete J.icm; }; ["raise", "allin", "call", "limp", "iso"].forEach(k => strip(r.opts[k])); } }
   const m = r && r.act === "raise" && /^RAISE ([\d,.]+)BB/.exec(r.title || "");
   const sz = m ? parseFloat(m[1].replace(",", ".")) : 0;
   // L11: quy tắc kinh nghiệm (không phải lời giải solver): raise ≥60% stack thì đằng nào cũng phải theo nếu bị all-in → đẩy hết luôn.
   // Không đổi nếu bảng EV cho thấy all-in kém raise rõ rệt; khi đổi thì tiêu đề, chấp nhận và giải thích cùng nói ALL-IN.
-  const o = r && r.opts, worse = o && o.allin && o.raise && o.allin.ev < o.raise.ev - 0.3;
+  // v3.31 (I12): so cùng đơn vị (ICM nếu cả hai ô có ICM, không thì chip); all-in phải không kém raise quá 0,1BB
+  const o = r && r.opts, bothI = o && o.allin && o.raise && o.allin.icm && o.raise.icm, worse = o && o.allin && o.raise && (bothI ? o.allin.icm.evBB < o.raise.icm.evBB - 0.1 : o.allin.ev < o.raise.ev - 0.1);
   if (sz && st.stack > 0 && sz >= st.stack * 0.6 && !worse) {
     r.act = "allin"; r.title = "ALL-IN"; r.accept = Array.from(new Set(["allin"].concat(r.accept || []).map(a => a === "raise" ? "allin" : a)));
-    (r.reason = r.reason || []).push(`Stack chỉ ${fmt(st.stack)}BB: raise ${fmt(sz)}BB đã gần hết chip, nên all-in luôn (quy tắc kinh nghiệm: bị all-in lại thì đằng nào cũng phải theo; all-in còn lấy thêm phần đối thủ phải bỏ bài).` + (o && o.allin ? ` EV all-in ≈ ${o.allin.ev >= 0 ? "+" : ""}${fmt(Math.round(o.allin.ev * 10) / 10)}BB.` : ""));
+    (r.reason = r.reason || []).push(`Stack chỉ ${fmt(st.stack)}BB: raise ${fmt(sz)}BB đã gần hết chip, nên all-in luôn (quy tắc kinh nghiệm: bị all-in lại thì đằng nào cũng phải theo; all-in còn lấy thêm phần đối thủ phải bỏ bài).` + (o && o.allin ? ` EV all-in ≈ ${sgn1(jEv(o.allin))}BB${o.allin.icm ? " theo ICM" : ""}${o.raise ? `, raise ≈ ${sgn1(jEv(o.raise))}BB` : ""}.` : ""));
   }
-  if (r && r.opts) { try { applyIcm(r, st); } catch (e) {} }
   if (r && r.reason) { syncOpts(r, st); icmNote(r, st); }
   if (r) { r.H = st.stack; r.handCls = st.hand; r.ctx = { stack: st.stack, hand: st.hand, ante: anteOf(st), max: st.max || 8, hero: st.hero }; r.mInfo = mInfo(st); } // giao diện (Tra cứu/Luyện tập) vẽ ô EV theo đúng stack/bài của tình huống này, không theo ô nhập Tra cứu
   return r;
@@ -2325,16 +2330,21 @@ function icmPayout(st) {
   const t = st.tour || {}, left = Math.round(+t.left || 0), itm = Math.round(+t.itm || 0);
   if (left < 2 || itm < 1) return null;
   const P = Math.min(itm, left);
-  let pay = Array.isArray(t.pay) ? t.pay.map(Number).filter(x => Number.isFinite(x) && x >= 0) : [];
-  let real = pay.length > 0;
-  if (real) { for (let i = 1; i < pay.length; i++) if (pay[i] > pay[i - 1]) { real = false; break; } }
-  if (real) { const last = pay[pay.length - 1]; while (pay.length < P) pay.push(last); pay = pay.slice(0, P); }
+  // v3.31 (I08): chỉ "thật" khi nhập ĐỦ mọi hạng có giải và hợp lệ; nhập thiếu → điền phần còn lại = hạng cuối đã nhập, ghi rõ là giả định;
+  // có ô không phải số / âm / hạng sau cao hơn hạng trước → báo không hợp lệ và dùng cấu trúc điển hình (không âm thầm bỏ ô)
+  const raw = Array.isArray(t.pay) ? t.pay.filter(x => x !== "" && x !== null && x !== undefined) : [];
+  let pay = raw.map(Number), invalid = null, partial = 0;
+  if (pay.some(x => !Number.isFinite(x) || x < 0)) invalid = "có ô tiền thưởng không phải số hoặc âm";
+  else if (pay.some((x, i) => i && x > pay[i - 1])) invalid = "tiền thưởng hạng sau cao hơn hạng trước";
+  else if (pay.length && pay.every(x => x === 0)) invalid = "tiền thưởng đều bằng 0";
+  let real = pay.length > 0 && !invalid;
+  if (real) { const last = pay[pay.length - 1]; if (pay.length < P) { partial = pay.length; real = false; } while (pay.length < P) pay.push(last); pay = pay.slice(0, P); }
   else { // chưa nhập tiền thưởng: cấu trúc điển hình (nhất ~20% quỹ, 40% hạng cuối trong tiền nhận như nhau = min-cash)
     pay = []; const flat = Math.max(1, Math.ceil(P * 0.6));
     for (let k = 1; k <= P; k++) pay.push(Math.pow(Math.min(k, flat), -1.1));
   }
   const sum = pay.reduce((a, b) => a + b, 0) || 1;
-  return { pay: pay.map(x => x / sum * 100), P, left, itm, real }; // % quỹ thưởng (đang còn lại)
+  return { pay: pay.map(x => x / sum * 100), P, left, itm, real, partial, invalid }; // % quỹ thưởng (đang còn lại)
 }
 function icmEq(h, opp, nOth, avg, pay) {
   // h: stack bạn, opp: stack người cùng bàn (0 = bị loại), nOth: số người bàn khác, avg: stack TB của họ, pay: % theo hạng (index 0 = nhất)
@@ -2368,8 +2378,13 @@ function icmEq(h, opp, nOth, avg, pay) {
 function icmField(st) {
   if (st.noIcm || !["bubble", "itm", "final"].includes(ph(st))) return null;
   const PO = icmPayout(st); if (!PO) return null;
-  const PL = posList(st.max || 8), seats = PL.filter(p => p === st.hero || !(st.stacks && st.stacks[p] === null));
-  const known = seats.map(p => p === st.hero ? +st.stack : st.stacks && +st.stacks[p] > 0 ? +st.stacks[p] : null);
+  const PL = posList(st.max || 8); let seats = PL.filter(p => p === st.hero || !(st.stacks && st.stacks[p] === null));
+  const kOf = p => p === st.hero ? +st.stack : st.stacks && +st.stacks[p] > 0 ? +st.stacks[p] : null;
+  // v3.31 (I07): không dựng nhiều stack hơn số người còn lại trong giải. Ghế chưa nhập stack bị bỏ trước; nếu số ghế ĐÃ nhập stack
+  // vẫn nhiều hơn số người còn lại → cấu hình mâu thuẫn, không tính ICM (tourWarn báo cho người dùng)
+  if (seats.length > PO.left) { const kn0 = seats.filter(p => kOf(p) !== null); if (kn0.length > PO.left) return null;
+    const unk = seats.filter(p => kOf(p) === null).slice(0, PO.left - kn0.length); seats = PL.filter(p => kn0.includes(p) || unk.includes(p)); }
+  const known = seats.map(kOf);
   const kn = known.filter(x => x > 0), tAvg = +(st.tour && st.tour.avg) > 0 ? +st.tour.avg : kn.reduce((a, b) => a + b, 0) / kn.length;
   const avg = Math.max(1, tAvg);
   const S = {}; seats.forEach((p, i) => S[p] = known[i] !== null ? known[i] : avg);
@@ -2378,7 +2393,45 @@ function icmField(st) {
   const fgs = !st.noFgs && nOth === 0 && seats.length >= 3 && seats.length <= 10;
   return { seats, S, nOth, avg, avgGiven: +(st.tour && st.tour.avg) > 0, fgs, ante: anteOf(st), btnIdx: seats.indexOf("BTN"), memo: new Map(), ...PO };
 }
-// giá trị (% quỹ) của bạn với một bộ stack đã đổi (delta theo ghế), chip bảo toàn do người gọi tự cân
+const Fsum = F => ({ left: F.left, itm: F.itm, nOth: F.nOth, avg: F.avg, real: F.real, avgGiven: F.avgGiven, fgs: F.fgs, partial: F.partial, invalid: F.invalid });
+// v3.31 (I01): SỔ ĐÓNG GÓP — ai đã bỏ bao nhiêu vào pot. known = phần cược của bạn / đối thủ chính (gồm blind đã đặt).
+// Quy ước stack (giống phần tính chip): stack nhập = chip còn để cược, ĐÃ trừ ante → ante là tiền có sẵn trong pot ("_ante"),
+// người thắng nhận, không trừ thêm của ai. Phần còn lại của pot thuộc người đã đặt blind / call / limp theo đúng mức họ bỏ.
+// Mọi nhánh dùng icmMove: người thắng nhận ĐÚNG tổng đóng góp → tổng chip (stack + pot) không đổi.
+function icmLedger(st, F, known, total) {
+  const a = anteOf(st), base = () => 0, C = {}, acts = st.acts || {}, sz = st.sizes || {};
+  let s0 = 0; for (const p in known) { if (F.S[p] === undefined) continue; C[p] = Math.min(F.S[p], Math.max(0, +known[p] || 0)); s0 += C[p]; }
+  if (a > 0 && total - s0 >= a - 1e-9) { C._ante = a; s0 += a; }
+  const rem = Math.max(0, total - s0);
+  if (rem > 1e-9) {
+    const oth = F.seats.filter(p => !(p in C) && F.S[p] > 0);
+    const w = oth.map(p => posted(p) + base(p) + (acts[p] === "limp" ? 1 - posted(p) : 0) + (acts[p] === "call" ? Math.max(0, (+sz[p] || 0) - posted(p)) || 1 : 0));
+    const W = w.reduce((x, y) => x + y, 0);
+    if (W > 0) oth.forEach((p, i) => { if (w[i] > 0) C[p] = Math.min(F.S[p], rem * w[i] / W); });
+    else { const k = Object.keys(C).find(p => p !== st.hero && p !== "_ante") || "_ante"; C[k] = k === "_ante" ? (C[k] || 0) + rem : Math.min(F.S[k], C[k] + rem); }
+  }
+  return C;
+}
+const icmMove = (C, winners) => { const d = {}, ws = [].concat(winners); let T = 0; for (const p in C) { d[p] = (d[p] || 0) - C[p]; T += C[p]; } ws.forEach(w => d[w] = (d[w] || 0) + T / ws.length); return d; };
+// v3.31 (I07, I08, I10): kiểm tra cấu hình giải — trả danh sách cảnh báo (hiện ở đầu lời giải thích và popup giai đoạn)
+function tourWarn(st) {
+  const t = st.tour || {}, left = Math.round(+t.left || 0), itm = Math.round(+t.itm || 0), w = [], phx = st.phase;
+  if (left >= 2 && itm >= 1) {
+    if (["early", "late"].includes(phx) && left <= itm) w.push(`Giai đoạn đang chọn là "${PHASES[phx] ? PHASES[phx].name : phx}" nhưng còn ${left} người, ${itm} người có giải: đã vào tiền → nên chọn "${PHASES.itm.name}" hoặc "${PHASES.final.name}" để bật ICM.`);
+    else if (["early", "late"].includes(phx) && left <= Math.ceil(itm * 1.15)) w.push(`Còn ${left} người, ${itm} có giải: đang sát bong bóng → nên chọn giai đoạn "${PHASES.bubble.name}" để bật ICM.`);
+    if (phx === "bubble" && left <= itm) w.push(`Chọn "${PHASES.bubble.name}" nhưng còn ${left} ≤ ${itm} người có giải: đã vào tiền.`);
+    if (phx === "final" && left > (st.max || 8) + 1) w.push(`Chọn "${PHASES.final.name}" nhưng còn ${left} người: chưa phải bàn cuối (bàn ${st.max || 8} người).`);
+    if (["bubble", "itm", "final"].includes(phx) && st.stacks) {
+      const PL = posList(st.max || 8), kn = PL.filter(p => p === st.hero ? +st.stack > 0 : +st.stacks[p] > 0);
+      if (kn.length > left) w.push(`Bàn đang có ${kn.length} ghế có stack nhưng giải chỉ còn ${left} người: cấu hình mâu thuẫn → app không tính ICM. Đặt ghế trống hoặc sửa số người còn lại.`);
+    }
+    const P = icmPayout(st);
+    if (P && P.invalid) w.push(`Tiền thưởng không hợp lệ (${P.invalid}): app dùng cấu trúc thưởng điển hình.`);
+    else if (P && P.partial) w.push(`Mới nhập ${P.partial}/${P.P} hạng có giải: các hạng còn lại app giả định bằng hạng cuối đã nhập (số ICM là ước tính).`);
+  }
+  return w;
+}
+// giá trị (% quỹ) của bạn với một bộ stack đã đổi (delta theo ghế); delta nên lấy từ icmMove để bảo toàn chip
 function icmVal(F, hero, delta, noFgs) { const S = Object.assign({}, F.S); for (const p in delta) S[p] = Math.max(0, (S[p] || 0) + delta[p]);
   if (F.fgs && !noFgs) return fgsVal(F, hero, S); // bàn cuối: ICM sau 1 vòng blind (FGS rút gọn)
   return icmEq(S[hero], F.seats.filter(p => p !== hero).map(p => S[p]), F.nOth, F.avg, F.pay); }
@@ -2387,23 +2440,39 @@ function icmVal(F, hero, delta, noFgs) { const S = Object.assign({}, F.S); for (
 // chủ động (lấy blind / ép người khác) — giả định tỷ lệ với stack (stack lớn ép được nhiều hơn). Stack sau vòng tính tất định:
 // s' = s − (1,5 + ante) + (1,5 + ante) × n × s ÷ tổng stack; ai không đủ trả thì bị loại trước. Giá trị = ICM của stack sau vòng.
 // (Bản mô phỏng ngẫu nhiên thử ở v3.30 cho số nhảy, không đơn điệu → dùng bản tất định: trơn, nhanh, hướng đúng: stack ngắn mất giá.)
+// v3.31 (I09): stack sau vòng blind BẢO TOÀN chip — ai không đủ trả thì chỉ trả phần mình có (bị loại), tiền blind thu được
+// chia lại cho người còn sống theo stack. Lặp tới khi tập người bị loại ổn định.
+function fgsStacks(F, S) {
+  const seats = F.seats, cost = 1.5 + (F.ante || 0);
+  let live = seats.filter(p => (S[p] || 0) > 1e-9), out = new Set();
+  for (let it = 0; it < 6; it++) {
+    const surv = live.filter(p => !out.has(p)), sTot = surv.reduce((a, p) => a + S[p], 0), n = live.length;
+    const pool = live.reduce((a, p) => a + (out.has(p) ? S[p] : Math.min(cost, S[p])), 0);
+    const nOut = new Set(out); surv.forEach(p => { if (S[p] - cost + pool * S[p] / sTot <= 1e-9) nOut.add(p); });
+    if (nOut.size === out.size || nOut.size >= n - 1) { if (nOut.size >= n - 1 && nOut.size !== out.size) { /* không để cả bàn cùng bị loại: giữ người lớn nhất */
+        const keep = live.slice().sort((a, b) => S[b] - S[a])[0]; nOut.delete(keep); out = nOut; continue; } break; }
+    out = nOut;
+  }
+  const surv = live.filter(p => !out.has(p)), sTot = surv.reduce((a, p) => a + S[p], 0) || 1;
+  const pool = live.reduce((a, p) => a + (out.has(p) ? S[p] : Math.min(cost, S[p])), 0), S2 = {};
+  for (const p of seats) S2[p] = !live.includes(p) || out.has(p) ? 0 : S[p] - Math.min(cost, S[p]) + pool * S[p] / sTot;
+  return S2;
+}
+// v3.31 (I02): hạng được CHỐT trước: ai hết chip ngay ván này xếp sau người hết chip trong vòng blind; cùng lúc thì stack nhỏ hơn xếp sau;
+// đồng stack (đồng hạng) chia đều tổng tiền các hạng đó
 function fgsVal(F, hero, S) {
   const key = hero + "|" + F.seats.map(p => Math.round((S[p] || 0) * 1000)).join(",");
   if (F.memo.has(key)) return F.memo.get(key);
-  const seats = F.seats, live = seats.filter(p => (S[p] || 0) > 1e-9), n = live.length, cost = 1.5 + F.ante;
-  const tot = live.reduce((a, p) => a + S[p], 0);
-  const S2 = {}; for (const p of seats) { const x = S[p] || 0; S2[p] = x > 1e-9 ? Math.max(0, x - cost + cost * n * x / tot) : 0; }
-  // người hết chip trong vòng blind: bị loại trước (hạng cuối trong số còn lại), chip của họ chia lại theo stack
-  const out = live.filter(p => S2[p] <= 1e-9);
+  const seats = F.seats, inHand = seats.filter(p => !((S[p] || 0) > 1e-9)), S2 = fgsStacks(F, S);
+  const live = seats.filter(p => (S[p] || 0) > 1e-9), out = live.filter(p => !(S2[p] > 1e-9)), n = live.length;
+  const payAt = k => F.pay[k - 1] || 0; // hạng k (1 = nhất)
+  const tieAvg = (group, x, firstRank) => { const g = group.filter(p => Math.abs((x[p] || 0) - (x[hero] || 0)) < 1e-9), lo = group.filter(p => (x[p] || 0) < (x[hero] || 0) - 1e-9).length;
+    // xếp hạng trong nhóm: stack nhỏ hơn bị loại trước → hạng thấp hơn. firstRank = hạng thấp nhất của nhóm
+    const top = firstRank - lo; let t = 0; for (let k = 0; k < g.length; k++) t += payAt(top - k); return t / g.length; };
   let v;
-  if (S2[hero] <= 1e-9) { // bạn hết chip: hạng = vị trí trong nhóm bị loại (stack nhỏ hơn bị loại trước)
-    const ord = out.slice().sort((x, y) => (S[x] || 0) - (S[y] || 0)), rank = n - ord.indexOf(hero);
-    v = F.pay[rank - 1] || 0;
-  } else {
-    const rest = seats.filter(p => p !== hero && S2[p] > 1e-9).map(p => S2[p]);
-    const shift = out.length; // số người bị loại trước bạn: các hạng cuối đã có chủ
-    v = icmEq(S2[hero], rest, 0, 1, F.pay.slice(0, Math.max(1, F.pay.length - 0)).slice(0, n - shift));
-  }
+  if (!(S[hero] > 1e-9)) v = tieAvg(inHand, Object.fromEntries(inHand.map(p => [p, 0])), n + inHand.length); // bị loại ngay ván này: sau mọi người còn chip
+  else if (!(S2[hero] > 1e-9)) v = tieAvg(out, S, n); // hết chip trong vòng blind
+  else { const rest = seats.filter(p => p !== hero && S2[p] > 1e-9).map(p => S2[p]); v = icmEq(S2[hero], rest, 0, 1, F.pay.slice(0, n - out.length)); }
   F.memo.set(key, v); return v;
 }
 // Đổi % quỹ ra "BB tương đương": độ dốc giá trị ICM quanh stack hiện tại của bạn
@@ -2412,10 +2481,14 @@ function icmSlope(F, hero) { const d = Math.max(0.5, Math.min(2, F.S[hero] * 0.1
 function icmJam(st, j) {
   const F = icmField(st); if (!F) return null;
   const hp = st.hero, v = j.v; if (F.S[v] === undefined || F.S[hp] === undefined) return null;
-  const H = F.S[hp], Sv = F.S[v], c = Math.min(H, Sv), hIn = j.heroIn || 0, vIn = Math.min(j.vIn || 0, Sv), D = Math.max(0, j.D || 0);
-  // stack nhập vào là stack đầu ván (gồm phần đã đặt); D = tiền chết không phải của bạn hay của v
-  const vF = icmVal(F, hp, { [hp]: -hIn, [v]: hIn + D }), vA = icmVal(F, hp, { [hp]: vIn + D, [v]: -vIn }),
-    vW = icmVal(F, hp, { [hp]: c + D, [v]: -c }), vL = icmVal(F, hp, { [hp]: -c, [v]: c + D });
+  const aH = 0, aV = 0; // stack nhập đã trừ ante (xem icmLedger)
+  const H = F.S[hp], Sv = F.S[v], hIn = j.heroIn || 0, vIn = Math.min(j.vIn || 0, Sv), D = Math.max(0, j.D || 0);
+  // stack nhập vào là stack đầu ván (gồm phần đã đặt và ante). D = phần pot không phải cược của bạn / v (gồm ante, blind người khác).
+  // v3.31 (I01): sổ đóng góp → tiền chết lấy đúng từ người đã bỏ, mọi nhánh bảo toàn chip
+  const C0 = icmLedger(st, F, { [hp]: hIn, [v]: vIn }, hIn + vIn + D), c = Math.max(0, Math.min(H - aH, Sv - aV));
+  const Cs = Object.assign({}, C0, { [hp]: Math.min(H, c + aH), [v]: Math.min(Sv, c + aV) });
+  const dl = { fold: icmMove(C0, j.foldTo && F.S[j.foldTo] !== undefined ? j.foldTo : v), all: icmMove(C0, hp), win: icmMove(Cs, hp), lose: icmMove(Cs, v) };
+  const vF = j.vF0 != null ? j.vF0 : icmVal(F, hp, dl.fold), vA = icmVal(F, hp, dl.all), vW = icmVal(F, hp, dl.win), vL = icmVal(F, hp, dl.lose);
   const fe = Math.max(0, Math.min(1, j.fe)), eq = Math.max(0, Math.min(1, j.eqc));
   const evS = fe * vA + (1 - fe) * (eq * vW + (1 - eq) * vL);
   const slope = icmSlope(F, hp) || 1e-9;
@@ -2423,20 +2496,27 @@ function icmJam(st, j) {
   // % thắng cần khi bị theo: theo ICM và theo chip
   const needIcm = (1 - fe) > 1e-6 && vW > vL ? (vF - fe * vA - (1 - fe) * vL) / ((1 - fe) * (vW - vL)) : null;
   const needChip = (1 - fe) > 1e-6 ? (-hIn - fe * (vIn + D) + (1 - fe) * c) / ((1 - fe) * (2 * c + D)) : null;
-  return { evBB, evS, fe, eq, fold: vF, allFold: vA, win: vW, lose: vL, slope, needIcm, needChip, v, c, bust: c >= H - 1e-9, F: { left: F.left, itm: F.itm, nOth: F.nOth, avg: F.avg, real: F.real, avgGiven: F.avgGiven, fgs: F.fgs } };
+  // v3.31 (I11/A05): độ nhạy theo stack trung bình bàn khác (±30%) khi chưa nhập
+  let sens = null;
+  if (F.nOth > 0 && !F.avgGiven && !j.noSens) { sens = [0.7, 1.3].map(k => { const G = Object.assign({}, F, { avg: F.avg * k, memo: new Map() });
+    const g = x => icmVal(G, hp, x), e = fe * g(dl.all) + (1 - fe) * (eq * g(dl.win) + (1 - eq) * g(dl.lose)); return (e - g(dl.fold)) / (icmSlope(G, hp) || 1e-9); }).sort((x, y) => x - y); }
+  return { evBB, evS, fe, eq, fold: vF, allFold: vA, win: vW, lose: vL, slope, needIcm, needChip, v, c, deltas: dl, sens, bust: c >= H - aH - 1e-9, F: Fsum(F) };
 }
 // ICM khi bạn CALL all-in của một người (tổng quát, thay bản cũ chỉ chạy ở bàn cuối)
 function icmCallNeed(st, sh, commit, heroIn, dead, pWin, pTie) {
   const F = icmField(st); if (!F) return null;
   const hp = st.hero, v = sh.pos; if (F.S[v] === undefined) return null;
   if (sh.stack > 0) F.S[v] = sh.stack;
-  const vIn = Math.min(F.S[v], commit);
-  const vF = icmVal(F, hp, { [hp]: -heroIn, [v]: heroIn + dead }), vW = icmVal(F, hp, { [hp]: vIn + dead, [v]: -vIn }),
-    vL = icmVal(F, hp, { [hp]: -commit, [v]: commit + dead }), vT = icmVal(F, hp, { [hp]: dead / 2, [v]: dead / 2 });
+  const vIn = Math.min(F.S[v], commit), aH = 0, aV = 0; // stack nhập đã trừ ante
+  // v3.31 (I01): sổ đóng góp; dead đã gồm ante → phần của bạn / v (nếu ngồi BB) tách ra từ đó
+  const C0 = icmLedger(st, F, { [hp]: heroIn, [v]: vIn }, heroIn + vIn + dead), bet = Math.min(commit, vIn);
+  const Cs = Object.assign({}, C0, { [hp]: Math.min(F.S[hp], bet + aH), [v]: Math.min(F.S[v], bet + aV) });
+  const dl = { fold: icmMove(C0, v), win: icmMove(Cs, hp), lose: icmMove(Cs, v), tie: icmMove(Cs, [hp, v]) };
+  const vF = icmVal(F, hp, dl.fold), vW = icmVal(F, hp, dl.win), vL = icmVal(F, hp, dl.lose), vT = icmVal(F, hp, dl.tie);
   const tt = Number.isFinite(pTie) ? pTie : 0;
   if (!(vW > vL)) return null;
   const thr = (vF - vL - tt * (vT - vL)) / (vW - vL);
-  return { need: thr + tt / 2, N: F.left, itm: F.itm, nOth: F.nOth, real: F.real, fgs: F.fgs, bust: commit >= +st.stack - 1e-9, fold: vF, win: vW, lose: vL, bubbleFactor: vW > vF ? (vF - vL) / (vW - vF) : null };
+  return { need: thr + tt / 2, N: F.left, itm: F.itm, nOth: F.nOth, real: F.real, partial: F.partial, fgs: F.fgs, bust: commit >= +st.stack - 1e-9, fold: vF, win: vW, lose: vL, tie: vT, deltas: dl, slope: icmSlope(F, hp), bubbleFactor: vW > vF ? (vF - vL) / (vW - vF) : null };
 }
 // ---- v3.28: chỉ số M (Harrington) = stack ÷ (SB + BB + ante) = số vòng bàn bạn còn sống được nếu không vào ván nào ----
 const M_ZONES = [
@@ -2474,16 +2554,17 @@ function icmPushChart(st, start) {
   const H = F.S[hp]; if (!(H > 0)) return null;
   const callers = PL.slice(hi + 1).filter(p => F.S[p] > 0);
   if (!callers.length) return null;
-  const pin = p => p === "SB" ? 0.5 : p === "BB" ? 1 + ante : 0, hIn = pin(hp), D0 = 1.5 + ante;
-  const blindsOther = ex => { const d = {}; for (const b of ["SB", "BB"]) if (!ex.includes(b) && F.S[b] > 0) d[b] = -pin(b); return d; };
+  // v3.31 (I01): mọi nhánh qua sổ đóng góp (bảo toàn chip; ante là tiền có sẵn trong pot, stack nhập đã trừ ante)
+  const pin = p => p === "SB" ? 0.5 : p === "BB" ? 1 : 0, hIn = pin(hp), D0 = 1.5 + ante;
   const bb = F.S.BB > 0 && hp !== "BB" ? "BB" : callers[callers.length - 1];
-  const vF = icmVal(F, hp, Object.assign({ [hp]: -hIn }, hIn ? { [bb]: hIn } : {}));
-  const vA = icmVal(F, hp, Object.assign(blindsOther([hp]), { [hp]: D0 - hIn }));
-  const C = callers.map(p => { const c = Math.min(H, F.S[p]), Do = D0 - hIn - pin(p), oth = blindsOther([hp, p]);
-    const W = Object.assign({}, oth, { [hp]: c + Do, [p]: -c }), L = Object.assign({}, oth, { [hp]: -c, [p]: c + Do }), Fo = Object.assign({}, oth, { [p]: -pin(p), [hp]: D0 - hIn });
+  const C0 = icmLedger(st, F, { [hp]: hIn }, D0), dA = icmMove(icmLedger(st, F, { [hp]: H }, D0 - hIn + H), hp);
+  const vF = icmVal(F, hp, icmMove(C0, bb));
+  const vA = icmVal(F, hp, dA);
+  const C = callers.map(p => { const c = Math.min(H, F.S[p]), Cs = icmLedger(st, F, { [hp]: c, [p]: c }, D0 - hIn - pin(p) + 2 * c);
+    const W = icmMove(Cs, hp), L = icmMove(Cs, p), Fo = dA;
     const hW = icmVal(F, hp, W), hL = icmVal(F, hp, L);
     const iF = icmVal(F, p, Fo, true), iW = icmVal(F, p, L, true), iL = icmVal(F, p, W, true); // góc nhìn người theo
-    const need = iW > iL ? Math.min(0.95, Math.max(0, (iF - iL) / (iW - iL))) : 0.95, needChip = (c - pin(p)) / (2 * c + Do);
+    const need = iW > iL ? Math.min(0.95, Math.max(0, (iF - iL) / (iW - iL))) : 0.95, needChip = (c - pin(p)) / (2 * c + D0 - hIn - pin(p));
     return { p, c, hW, hL, need, needChip, set: null, f: 0 }; });
   // chơi giả định lặp (fictitious play) 14 vòng trên tần suất từng loại bài → hội tụ, không dao động bảng to ↔ bảng nhỏ
   const N = ORDER.length, idx = {}; ORDER.forEach((k, i) => idx[k] = i);
@@ -2527,32 +2608,66 @@ function icmPushApply(res, st, chipSet, label) {
   const o = res.opts; const x = IP.hand, m = x.main;
   const nash = IP.callers.filter(c => c.pct > 0.005).map(c => `${c.p} cần ≥ ${P(c.need)} (chip ${P(c.needChip)}) → theo ~${P(c.pct)} bài`).join("; ");
   if (o && o.allin) o.allin.icm = { evBB: x.evBB, evS: x.evS, fe: x.fe, eq: x.eq, fold: IP.vF, allFold: IP.vA, win: x.win, lose: x.lose, slope: IP.slope, v: m.p,
-    needIcm: null, needChip: null, bust: true, nash, F: { left: IP.F.left, itm: IP.F.itm, nOth: IP.F.nOth, avg: IP.F.avg, real: IP.F.real, avgGiven: IP.F.avgGiven, fgs: IP.F.fgs } };
+    needIcm: null, needChip: null, bust: true, nash, F: Fsum(IP.F) };
   const pc = s => Math.round(combosIn(s) / 13.26 * 10) / 10;
   res.icmPush = { chip: pc(chipSet), icm: pc(IP.set), nash };
   return { set: IP.set, label: `Bài all-in theo ICM${IP.F.fgs ? " + FGS" : ""} ở ${hp} (${fmt(st.stack)}BB, ${PHASES[ph(st)].name})`, has: x.evBB > 0, close: Math.abs(x.evBB) < 0.15, x, IP };
 }
 // Gắn ICM vào mọi lựa chọn all-in CỦA BẠN (chưa ai vào pot / đè raise / đè limp / bị 3-bet): ô EV, phương án, giải thích dùng chung
 function applyIcm(r, st) {
-  const o = r && r.opts; if (!o || o.kind === "shove" || !icmField(st)) return;
-  const set = (J, j) => { if (!J || !(j.fe >= 0)) return; const x = icmJam(st, j); if (x) J.icm = x; };
-  const hIn = o.heroIn || 0;
+  const o = r && r.opts; if (!o || o.kind === "shove") return;
+  if (st.__icmFail) throw new Error("ICM thử lỗi"); // móc kiểm thử (hands1210 I14)
+  const F = icmField(st); if (!F) return;
+  const hp = st.hero, hIn = o.heroIn || 0, slope = icmSlope(F, hp) || 1e-9, a = anteOf(st);
+  // v3.31 (I04): MỘT mốc tham chiếu cho mọi ô của tình huống: bạn bỏ bài → phần bạn đã bỏ vào pot thuộc về người nhận pot
+  const foldTo = o.kind === "rfi" ? (hp === "BB" ? "SB" : "BB") : o.kind === "limp" ? o.limpers[0] : o.villain && o.villain.pos;
+  const pot0 = o.kind === "rfi" || o.kind === "limp" ? (o.dead || 1.5 + a) : o.potNow;
+  if (F.S[foldTo] === undefined || !(pot0 > 0)) return;
+  const L = (known, total) => icmLedger(st, F, known, total), V = d => icmVal(F, hp, d), M = icmMove;
+  const vF0 = V(M(L({ [hp]: hIn }, pot0), foldTo));
+  r.icmRef = { fold: vF0, slope, foldTo, F: Fsum(F) };
+  const set = (J, j) => { if (!J || !(j.fe >= 0)) return; const x = icmJam(st, Object.assign({ vF0, foldTo }, j)); if (x) J.icm = x; };
   const jv = (J, op, vIn, potNow) => { if (!J || !op) return; let eqc = J.eqc;
     if (J.pBehind > 0.005 && J.eqb != null && J.feOp !== undefined) { const pOp = (1 - J.feOp) * (J.pFoldB !== undefined ? J.pFoldB : 1); eqc = (pOp * J.eqc + J.pBehind * J.eqb) / Math.max(1e-6, pOp + J.pBehind); }
     const pn = potNow !== undefined ? potNow : J.potNow; set(J, { v: op, fe: J.simple ? 0 : J.fe || 0, eqc, heroIn: hIn, vIn, D: pn - hIn - vIn }); };
-  if (o.kind === "rfi" && o.allin && !o.allin.icm) { const v = o.allin.caller || "BB"; set(o.allin, { v, fe: o.allin.pf, eqc: o.allin.eqc, heroIn: hIn, vIn: posted(v), D: (o.dead || 1.5 + anteOf(st)) - hIn - posted(v) });
-    if (o.allin.icm && o.allin.calib) { o.allin.icm.calib = o.allin.calib; o.allin.icm.evBB -= o.allin.calib; } } // cùng mức hiệu chỉnh mô hình như EV chip
-  else if (o.kind === "limp" && o.allin) jv(o.allin, o.limpers[0], 1);
-  else if (o.kind === "vsopen") { const op = o.villain.pos; if (o.raise && o.raise.kind === "allin") jv(o.raise, op, o.opSize); if (o.allin) jv(o.allin, op, o.opSize); }
+  // ô không all-in: giá trị % quỹ từng nhánh (sổ đóng góp, bảo toàn chip) → EV = Σ xác suất × giá trị − mốc bỏ bài, đổi ra BB bằng cùng độ dốc
+  const opt = (J, brs, calib, base) => { if (!J) return; const B = brs.filter(b => b.p > 1e-9), tp = B.reduce((x, b) => x + b.p, 0); if (!(tp > 0)) return;
+    B.forEach(b => b.v = V(b.d)); const evS = B.reduce((x, b) => x + b.p * b.v, 0) / tp, ref = base != null ? base : vF0;
+    J.icm = { evBB: (evS - ref) / slope - (calib || 0), evS, fold: ref, slope, calib: calib || 0, branches: B.map(b => ({ t: b.t, p: b.p / tp, v: b.v })), F: Fsum(F), unit: "icm" }; };
+  const pg = (heroC, v, vC, total, q, extra) => { const C = L({ [hp]: heroC, [v]: vC }, total), Cw = Object.assign({}, C);
+    if (extra > 0) Cw[v] = Math.min(F.S[v], Cw[v] + extra); return { w: M(Cw, hp), l: M(C, v) }; };
+  if (o.kind === "rfi") {
+    if (o.allin && !o.allin.icm) { const v = o.allin.caller || "BB"; set(o.allin, { v, fe: o.allin.pf, eqc: o.allin.eqc, heroIn: hIn, vIn: posted(v), D: pot0 - hIn - posted(v) });
+      if (o.allin.icm && o.allin.calib) { o.allin.icm.calib = o.allin.calib; o.allin.icm.evBB -= o.allin.calib; } } // cùng mức hiệu chỉnh mô hình như EV chip
+    const R1 = o.raise, P = R1 && R1.parts, v = R1 && (R1.caller || "BB");
+    if (P && F.S[v] !== undefined && P.pf >= 0) { const Rs = R1.size, rest = pot0 - hIn - posted(v), q = Math.max(0, Math.min(1, P.eqc * P.r));
+      const c = pg(Rs, v, Rs, rest + 2 * Rs, q, q > 0.02 ? (P.implied || 0) / q : 0);
+      const br = [{ t: "cả bàn bỏ", p: P.pf, d: M(L({ [hp]: Rs }, pot0 - hIn + Rs), hp) }, { t: `bị ${v} call rồi thắng pot`, p: P.pc * q, d: c.w }, { t: `bị ${v} call rồi thua`, p: P.pc * (1 - q), d: c.l }];
+      if (P.go3) { const E3 = P.E || Rs * 3, z = pg(E3, v, E3, rest + 2 * E3, P.eq3 || 0, 0); br.push({ t: "bị 3-bet, theo all-in và thắng", p: P.p3 * (P.eq3 || 0), d: z.w }, { t: "bị 3-bet, theo all-in và thua", p: P.p3 * (1 - (P.eq3 || 0)), d: z.l }); }
+      else br.push({ t: "bị 3-bet rồi bỏ", p: P.p3, d: M(L({ [hp]: Rs, [v]: Math.min(F.S[v], 3 * Rs) }, rest + Rs + Math.min(F.S[v], 3 * Rs) + posted(v)), v) });
+      opt(R1, br, P.calib || R1.calib); }
+    const Lm = o.limp, q2 = Lm && Lm.parts; if (Lm && q2 && hp === "SB" && F.S.BB !== undefined) { const q = Math.max(0, Math.min(1, Lm.eqc * q2.r)), c = pg(1, "BB", 1, q2.pot, q, 0), pI = Lm.pIso || 0;
+      opt(Lm, [{ t: "BB check, bạn thắng pot", p: (1 - pI) * q, d: c.w }, { t: "BB check, bạn thua", p: (1 - pI) * (1 - q), d: c.l }, { t: "BB raise, bạn bỏ", p: pI, d: M(L({ [hp]: 1, BB: 3 }, q2.pot + 2), "BB") }], q2.calib || Lm.calib); }
+  } else if (o.kind === "limp") {
+    if (o.allin) jv(o.allin, o.limpers[0], 1);
+    const v = o.limpers[0], I = o.iso, P = I && I.parts, Lm = o.limp, ql = Lm && Lm.parts;
+    let base = null; // BB: mốc là check (không phải bỏ)
+    if (Lm && ql && F.S[v] !== undefined) { const q = Math.max(0, Math.min(1, Lm.eq * ql.r * (Lm.check ? 1 : 0.85))), c = pg(Lm.check ? 1 : 1, v, 1, ql.pot, q, 0);
+      const br = [{ t: "limp/check rồi thắng pot", p: q, d: c.w }, { t: "limp/check rồi thua", p: 1 - q, d: c.l }];
+      if (Lm.check) { br.forEach(b => b.v = V(b.d)); base = q * br[0].v + (1 - q) * br[1].v; Lm.icm = { evBB: 0, evS: base, fold: base, slope, branches: br.map(b => ({ t: b.t, p: b.p, v: b.v })), F: Fsum(F), unit: "icm", check: true }; }
+      else opt(Lm, br, ql.calib); }
+    if (I && P && F.S[v] !== undefined) { const sz = I.size, q = Math.max(0, Math.min(1, I.eqc * P.r)), c = pg(sz, v, sz, pot0 - hIn - 1 + 2 * sz, q, 0);
+      opt(I, [{ t: "mọi người bỏ", p: I.pf, d: M(L({ [hp]: sz }, pot0 - hIn + sz), hp) }, { t: `bị ${v} call rồi thắng`, p: (1 - I.pf) * q, d: c.w }, { t: `bị ${v} call rồi thua`, p: (1 - I.pf) * (1 - q), d: c.l }], P.calib, base); }
+  } else if (o.kind === "vsopen") { const op = o.villain.pos; if (o.raise && o.raise.kind === "allin") jv(o.raise, op, o.opSize); if (o.allin) jv(o.allin, op, o.opSize); }
   else if (o.kind === "vs3" && o.raise) jv(o.raise, o.villain.pos, o.sizeV, o.potNow);
-  // v3.30: ICM cho CALL một lần raise thường (chưa all-in) và call khi bị 3-bet: cùng công thức EV chip
-  // (thắng pot với xác suất q = % thắng × hệ số thực hiện, thua phần call), nhưng mỗi nhánh tính bằng giá trị tiền thưởng
-  const icmCall = (C, op, potNow, q) => { if (!C || !op || !(C.amt > 0)) return; const F = icmField(st); if (!F || F.S[op] === undefined) return;
-    const hp = st.hero, gain = potNow - hIn, vF = icmVal(F, hp, { [hp]: -hIn, [op]: hIn }), vW = icmVal(F, hp, { [hp]: gain, [op]: -gain }), vL = icmVal(F, hp, { [hp]: -hIn - C.amt, [op]: hIn + C.amt });
-    const slope = icmSlope(F, hp) || 1e-9, evS = q * vW + (1 - q) * vL;
-    C.icm = { evBB: (evS - vF) / slope, evS, fold: vF, win: vW, lose: vL, slope, q, needIcm: vW > vL ? (vF - vL) / (vW - vL) : null, needChip: C.amt / (potNow + C.amt), v: op, F: { left: F.left, itm: F.itm, nOth: F.nOth, avg: F.avg, real: F.real, avgGiven: F.avgGiven, fgs: F.fgs } }; };
-  if (o.kind === "vsopen" && o.call) icmCall(o.call, o.villain.pos, o.potNow, o.eq * o.real);
-  else if (o.kind === "vs3" && o.call) icmCall(o.call, o.villain.pos, o.potNow, o.eq * o.Rz);
+  // ICM cho CALL một lần raise thường (chưa all-in) và call khi bị 3-bet: thắng pot với xác suất q = % thắng × hệ số thực hiện, thua phần đã bỏ
+  const icmCall = (C, op, opIn, potNow, q) => { if (!C || !op || !(C.amt > 0) || F.S[op] === undefined) return;
+    const C0 = L({ [hp]: hIn, [op]: opIn }, potNow), aH = 0, aV = 0, bet = Math.max(hIn + C.amt, opIn);
+    const Cs = Object.assign({}, C0, { [hp]: Math.min(F.S[hp], hIn + C.amt + aH), [op]: Math.min(F.S[op], bet + aV) });
+    const dl = { fold: M(C0, op), win: M(Cs, hp), lose: M(Cs, op) }, vF = vF0, vW = V(dl.win), vL = V(dl.lose), evS = q * vW + (1 - q) * vL;
+    C.icm = { evBB: (evS - vF) / slope, evS, fold: vF, win: vW, lose: vL, slope, q, deltas: dl, needIcm: vW > vL ? (vF - vL) / (vW - vL) : null, needChip: C.amt / (potNow + C.amt), v: op, F: Fsum(F), unit: "icm" }; };
+  if (o.kind === "vsopen" && o.call) icmCall(o.call, o.villain.pos, o.opSize, o.potNow, o.eq * o.real);
+  else if (o.kind === "vs3" && o.call) icmCall(o.call, o.villain.pos, o.sizeV, o.potNow, o.eq * o.Rz);
 }
 // Ngưỡng % thắng (tính theo equity, đã gồm nửa phần hoà) để call all-in theo ICM chính xác (Malmuth–Harville).
 // Chỉ khi: đã nhập tiền thưởng, 1 người all-in, số người còn lại trong giải = số ghế có stack ở bàn (2–10 người).
@@ -2614,13 +2729,28 @@ function callShove(st, shovers, heroInvested, desc, extraDead) {
   // ICM thật (bàn cuối, đã nhập tiền thưởng, số người còn lại = số ghế có stack): ngưỡng % thắng theo tiền thưởng thay cho biên ước lượng
   const ic = shovers.length === 1 ? icmCallNeed(st, shovers[0], commit, heroIn, dead, pp.win, pp.tie) : null;
   if (ic) margin = ic.need - need;
+  // v3.31 (I13): còn người phía sau có thể thức dậy → ngưỡng ICM không dùng thẳng với equity đã gộp; tính EV ICM của CÙNG hỗn hợp
+  // (heads-up với xác suất 1 − pWake, 3 người với pWake) rồi quy ra mức cần tương ứng
+  if (ic && pay3 !== null && pWake > 0 && ic.win > ic.lose) {
+    try { const Fd = icmField(st), sh0 = shovers[0], b0 = behindP[0], v0 = sh0.pos;
+      if (Fd && Fd.S[b0] !== undefined && Fd.S[v0] !== undefined) { if (sh0.stack > 0) Fd.S[v0] = sh0.stack;
+        const bIn = Math.min(Fd.S[b0], commit), a3 = anteOf(st), C3 = icmLedger(st, Fd, { [hp]: commit, [v0]: Math.min(Fd.S[v0], commit), [b0]: bIn }, commit + Math.min(Fd.S[v0], commit) + bIn + Math.max(0, dead - posted(b0)));
+        const w3 = icmVal(Fd, hp, icmMove(C3, hp)), l3 = icmVal(Fd, hp, icmMove(C3, b0)), lw = 1 - pp.win - pp.tie;
+        const evHU = pp.win * ic.win + pp.tie * (ic.tie != null ? ic.tie : (ic.win + ic.lose) / 2) + lw * ic.lose, ev3 = eq3 * w3 + (1 - eq3) * l3;
+        const mixEv = (1 - pWake) * evHU + pWake * ev3, needMix = eq - (mixEv - ic.fold) / (ic.win - ic.lose);
+        ic.mix = { ev: mixEv, hu: evHU, three: ev3, pWake, win3: w3, lose3: l3, need: needMix }; margin = needMix - need; } } catch (e) { ic.mixError = String(e.message || e); }
+  }
+  // v3.31 (I05): nhiều người cùng all-in → chưa tính ICM chính xác (pot phụ, nhiều người bị loại cùng lúc): nói rõ, dùng biên ước lượng
+  const multiNoIcm = shovers.length > 1 && !!icmField(st);
   const ev = payMix - callAmt;
   const out = { icmExact: !!ic, eq: { equity: eq, eqHU, need, needAdj: need + margin, margin, icm: ic || undefined, pot, call: callAmt, ev, side: shovers.length > 1 && new Set(vIn.concat([commit])).size > 1 }, chart: { set: shovers[0].range.set, label: `Bài ${shovers[0].pos} có thể all-in` } };
   out.opts = { kind: "shove", call: { amt: callAmt, ev, eq, need, needAdj: need + margin }, eqHU, pot, dead, heroIn, commit, covers, margin, icm: ic || null, phase: ph(st),
     shovers: shovers.map((s, k) => ({ pos: s.pos, stack: s.stack, pct: combosIn(s.range.set) / 1326, caller: !!s.caller, inPot: vIn[k] })), behind: behindP, pWake, wq, eq3, H, desc };
   const multi = shovers.length > 1 ? (out.eq.side ? " (tính riêng pot chính và pot phụ vì mọi người khác stack; số này là phần pot bạn nhận trung bình)" : " (nhiều người cùng vào pot nên bạn thường cần bài mạnh hơn hẳn)") : "";
-  const lines = [`Bạn phải bỏ thêm ${fmt(callAmt)}BB để tranh pot ${fmt(pot)}BB, nên theo toán cần thắng ít nhất ${(need * 100).toFixed(0)}%.` + (ic ? ` ${icmTag(ic)}: cần thắng ${(ic.need * 100).toFixed(0)}% thay vì ${(need * 100).toFixed(0)}% theo chip (phí rủi ro ${ic.need >= need ? "+" : "−"}${Math.abs(Math.round((ic.need - need) * 100))}%) — ${ic.bust ? "thua là bị loại, mất phần tiền thưởng đang có" : "thua chưa bị loại nhưng tụt hạng stack"}.` : margin ? ` Giai đoạn ${PHASES[ph(st)].name}${isBig(st) ? " và bạn là stack lớn" : ""}, ${covers ? "bạn nhiều chip hơn người all-in nên thua cũng chưa bị loại, chỉ cộng thêm" : "thua là bị loại nên cộng thêm"} ${Math.round(margin * 100)}%: cần khoảng ${((need + margin) * 100).toFixed(0)}%.` : ""),
+  const lines = [`Bạn phải bỏ thêm ${fmt(callAmt)}BB để tranh pot ${fmt(pot)}BB, nên theo toán cần thắng ít nhất ${(need * 100).toFixed(0)}%.` + (ic ? ` ${icmTag(ic)}: cần thắng ${(ic.need * 100).toFixed(0)}% thay vì ${(need * 100).toFixed(0)}% theo chip (phí rủi ro ${ic.need >= need ? "+" : "−"}${Math.abs(Math.round((ic.need - need) * 100))}%) — ${ic.bust ? `thua là bị loại: giá trị kỳ vọng của bạn giảm từ ${String(Math.round(ic.fold * 10) / 10).replace(".", ",")}% xuống ${String(Math.round(ic.lose * 10) / 10).replace(".", ",")}% quỹ${ic.lose > 0.05 ? " (phần này là tiền của hạng bị loại, đã chắc chắn nhận)" : ""}` : "thua chưa bị loại nhưng tụt hạng stack"}.${ic.mix ? ` Tính cả ~${Math.round(ic.mix.pWake * 100)}% khả năng người phía sau vào theo (cùng hỗn hợp với tỷ lệ thắng bên dưới): mức cần ≈ ${Math.round(ic.mix.need * 100)}%.` : ""}` : margin ? ` Giai đoạn ${PHASES[ph(st)].name}${isBig(st) ? " và bạn là stack lớn" : ""}, ${covers ? "bạn nhiều chip hơn người all-in nên thua cũng chưa bị loại, chỉ cộng thêm" : "thua là bị loại nên cộng thêm"} ${Math.round(margin * 100)}%: cần khoảng ${((need + margin) * 100).toFixed(0)}%.` : ""),
     `${st.hand} thắng khoảng ${(eqHU * 100).toFixed(0)}% khi gặp những bài ${shovers.map(s => s.pos).join(", ")} có thể cầm${multi}.`];
+  if (multiNoIcm) lines.push(`ICM: có nhiều người all-in — app chưa tính ICM chính xác cho pot nhiều người (pot phụ, nhiều người bị loại cùng lúc); đang dùng biên ước lượng theo giai đoạn (+${Math.round(margin * 100)}%).`);
+  out.multiNoIcm = multiNoIcm;
   if (pay3 !== null) lines.push(`Còn ${behindP.length} người phía sau (${behindP.join(", ")}) chưa nói: ~${Math.round(pWake * 100)}% có người cầm bài rất mạnh (99+, AQs+, AK) và vào theo; khi đó bạn chỉ nhận ~${Math.round(eq3 * 100)}% pot. Tính gộp: phần pot bạn nhận ~${Math.round(eq * 100)}%.`);
   const d = eq - (need + margin);
   if (d >= 0.02) Object.assign(out, { act: "call", title: "CALL", sub: desc });
@@ -2647,7 +2777,7 @@ function autoPhase(total, left, itm, tableSize) {
 // Quy tắc hiện: chưa ai vào pot → ≤10BB ẩn raise nhỏ, ≤25BB luôn có all-in (sâu hơn: có khi app khuyên/chấp nhận all-in, r = kết quả decide).
 // v3.28: EV của ô all-in = EV theo ICM (BB tương đương) khi có ICM, không thì EV chip
 const jEv = J => J && J.icm ? J.icm.evBB : J ? J.ev : null;
-const jTag = J => J && J.icm ? " · theo ICM" : "";
+const jTag = J => J && J.icm && !J.icm.check ? " · theo ICM" : "";
 // đối tượng all-in mà ô ALL-IN đang dùng
 function jamOf(o) { if (!o) return null; if (o.kind === "rfi" || o.kind === "limp") return o.allin || null; if (o.raise && o.raise.kind === "allin") return o.raise; return o.allin || null; }
 function optRows(o, H, r, noDeep) {
@@ -2656,34 +2786,37 @@ function optRows(o, H, r, noDeep) {
   const rows = [{ k: "fold", label: "BỎ", ev: 0, desc: "không mất thêm chip" }];
   if (o.kind === "rfi") {
     const S = o.E || H;
-    if (o.limp) rows.push({ k: "call", label: "LIMP 0,5", ev: o.limp.ev, desc: `BB check thì bạn thắng ${p(o.limp.eqc)}` });
-    if (S > 10 && o.raise && !(r && r.icmPush)) rows.push({ k: "raise", label: "RAISE " + n(o.raise.size), ev: o.raise.ev, desc: `cả bàn bỏ ${p(o.raise.pf)} · bị call thắng ${p(o.raise.eqc)} · bị 3bet/all-in đè ${p(o.raise.p3)}` });
+    if (o.limp) rows.push({ k: "call", label: "LIMP 0,5", ev: jEv(o.limp), src: o.limp, desc: `BB check thì bạn thắng ${p(o.limp.eqc)}${jTag(o.limp)}` });
+    if (S > 10 && o.raise && !(r && r.icmPush)) rows.push({ k: "raise", label: "RAISE " + n(o.raise.size), ev: jEv(o.raise), src: o.raise, desc: `cả bàn bỏ ${p(o.raise.pf)} · bị call thắng ${p(o.raise.eqc)} · bị 3bet/all-in đè ${p(o.raise.p3)}${jTag(o.raise)}` });
     const wantJ = r && (r.act === "allin" || (r.accept || []).includes("allin") || r.closeAlt === "allin");
-    if ((S <= 25 || wantJ) && o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), desc: `cả bàn bỏ ${p(o.allin.pf)} · bị call thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
-    return rows;
+    if ((S <= 25 || wantJ) && o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), src: o.allin, desc: `cả bàn bỏ ${p(o.allin.pf)} · bị call thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
+    return units(rows);
   }
   if (o.kind === "limp") {
-    if (o.limp.check) rows[0] = { k: "call", label: "CHECK", ev: 0, desc: "xem flop miễn phí" };
-    else rows.push({ k: "call", label: "LIMP THEO", ev: o.noLimp ? null : o.limp.ev, desc: o.noLimp ? "stack ≤15BB: không limp theo" : `thắng ~${p(o.limp.eq)} trước bài người limp` });
+    if (o.limp.check) rows[0] = { k: "call", label: "CHECK", ev: 0, src: o.limp, desc: "xem flop miễn phí" };
+    else rows.push({ k: "call", label: "LIMP THEO", ev: o.noLimp ? null : jEv(o.limp), src: o.limp, desc: o.noLimp ? "stack ≤15BB: không limp theo" : `thắng ~${p(o.limp.eq)} trước bài người limp${jTag(o.limp)}` });
     const isoJ = H > 0 && o.iso.size >= H * 0.6; // raise ép đã gần hết stack = all-in (khớp quy tắc L11 của decide)
-    if (!(isoJ && o.allin)) rows.push({ k: isoJ ? "allin" : "raise", label: isoJ ? "ALL-IN " + n(H) : "RAISE " + n(o.iso.size), ev: o.iso.ev, desc: `mọi người bỏ ${p(o.iso.pf)} · bị call thắng ${p(o.iso.eqc)}` });
-    if (o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), desc: `mọi người bỏ ${p(o.allin.fe)} · bị theo thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
-    return rows;
+    if (!(isoJ && o.allin)) rows.push({ k: isoJ ? "allin" : "raise", label: isoJ ? "ALL-IN " + n(H) : "RAISE " + n(o.iso.size), ev: jEv(o.iso), src: o.iso, desc: `mọi người bỏ ${p(o.iso.pf)} · bị call thắng ${p(o.iso.eqc)}${jTag(o.iso)}` });
+    if (o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), src: o.allin, desc: `mọi người bỏ ${p(o.allin.fe)} · bị theo thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
+    return units(rows);
   }
   if (o.kind === "shove") {
     rows[0].desc = o.heroIn > 0 ? `mất ${n(o.heroIn)}BB đã đặt, không mất thêm` : "không mất thêm chip";
-    rows.push({ k: "call", label: (o.commit >= o.H - 0.05 ? "CALL ALL-IN " : "CALL ") + n(o.call.amt), ev: o.call.ev, desc: `thắng ${p(o.call.eq)}, cần ${p(o.call.needAdj)}` });
+    rows.push({ k: "call", label: (o.commit >= o.H - 0.05 ? "CALL ALL-IN " : "CALL ") + n(o.call.amt), ev: o.call.ev, unit: "chip", desc: `thắng ${p(o.call.eq)}, cần ${p(o.call.needAdj)}${o.icm ? " (ngưỡng theo ICM)" : ""}` });
     return rows;
   }
   if (o.call && o.raise) {
-    rows.push({ k: "call", label: "CALL " + n(o.call.amt), ev: jEv(o.call), desc: `thắng ${p(o.eq)}, cần ${p(o.need)} theo tỷ lệ pot${jTag(o.call)}` });
+    rows.push({ k: "call", label: "CALL " + n(o.call.amt), ev: jEv(o.call), src: o.call, desc: `thắng ${p(o.eq)}, cần ${p(o.need)} theo tỷ lệ pot${jTag(o.call)}` });
     const sh = o.raise.kind === "allin", who = o.villain ? o.villain.pos : "đối thủ";
-    rows.push({ k: sh ? "allin" : "raise", label: sh ? "ALL-IN " + n(o.raise.size) : "3-BET ~" + n(o.raise.size), ev: sh ? jEv(o.raise) : null, desc: `${who} bỏ ~${p(o.raise.fe)} · bị call thắng ${p(o.raise.eqc)}${sh ? jTag(o.raise) : ""}` });
-    if (!sh && !noDeep && o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), deep: true, desc: `cả bàn bỏ ~${p(o.allin.fe)} · bị theo thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
-    return rows;
+    rows.push({ k: sh ? "allin" : "raise", label: sh ? "ALL-IN " + n(o.raise.size) : "3-BET ~" + n(o.raise.size), ev: sh ? jEv(o.raise) : null, src: sh ? o.raise : null, desc: `${who} bỏ ~${p(o.raise.fe)} · bị call thắng ${p(o.raise.eqc)}${sh ? jTag(o.raise) : ""}` });
+    if (!sh && !noDeep && o.allin) rows.push({ k: "allin", label: "ALL-IN " + n(o.allin.size), ev: jEv(o.allin), src: o.allin, deep: true, desc: `cả bàn bỏ ~${p(o.allin.fe)} · bị theo thắng ${p(o.allin.eqc)}${jTag(o.allin)}` });
+    return units(rows);
   }
   return [];
 }
+// v3.31 (I04/A09): mỗi ô ghi rõ đơn vị: "icm" = BB tương đương theo tiền thưởng (cùng mốc bỏ bài, cùng độ dốc), "chip" = BB theo chip
+function units(rows) { rows.forEach(x => { if (x.k === "fold") { x.unit = rows.some(y => y.src && y.src.icm) ? "icm" : "chip"; return; } if (x.ev === null) { delete x.src; return; }
+  x.unit = x.src && x.src.icm ? "icm" : "chip"; delete x.src; }); return rows; }
 // EV (theo các ô) của phương án app khuyên; null nếu phương án không có ô
 function recEv(r, rows) {
   const ev = k => { const x = rows.find(o => o.k === k); return x ? x.ev : null; };
@@ -2918,7 +3051,8 @@ function explainOpts(r, st) {
       `Đổi ra BB: quanh stack của bạn 1BB ≈ ${Q(x.slope)}% quỹ → ${x.calib ? `${S(x.evBB + x.calib)}BB, trừ cùng mức hiệu chỉnh ${N(x.calib)}BB như EV chip → ` : ""}EV all-in ≈ ${S(x.evBB)}BB theo tiền thưởng (theo chip ${S(J.ev)}BB).`,
       x.needIcm !== null && x.needChip !== null ? `Khi bị ${x.v} theo, bạn cần thắng ≥ ${P(Math.max(0, x.needIcm))} (theo chip chỉ ${P(Math.max(0, x.needChip))}) → phí rủi ro ${x.needIcm >= x.needChip ? "+" : "−"}${Math.abs(Math.round((x.needIcm - x.needChip) * 100))}%.` : "",
       x.F.nOth > 0 && !x.F.avgGiven ? `Bàn khác còn ${x.F.nOth} người: coi như stack trung bình ${N(x.F.avg)}BB (nhập "Stack trung bình" ở popup giai đoạn giải để chính xác hơn).` : "",
-      x.F.real ? "" : "Chưa nhập tiền thưởng: dùng cấu trúc thưởng điển hình (nhất ~20% quỹ, các hạng cuối nhận bằng nhau).",
+      x.sens ? `Độ nhạy: nếu stack trung bình bàn khác lệch ±30% thì EV all-in nằm trong ${S(x.sens[0] - (x.calib || 0))} … ${S(x.sens[1] - (x.calib || 0))}BB.` : "",
+      x.F.real ? "" : x.F.invalid ? `Tiền thưởng nhập không hợp lệ (${x.F.invalid}): dùng cấu trúc thưởng điển hình.` : x.F.partial ? `Mới nhập ${x.F.partial} hạng có giải: các hạng còn lại giả định bằng hạng cuối đã nhập.` : "Chưa nhập tiền thưởng: dùng cấu trúc thưởng điển hình (nhất ~20% quỹ, các hạng cuối nhận bằng nhau).",
       x.F.fgs ? "FGS (bàn cuối): mỗi giá trị trên là ICM sau 1 vòng blind (mỗi người trả 1,5BB + ante, stack lớn lấy lại nhiều blind hơn) — stack ngắn mất giá, stack lớn có lợi hơn ICM thường." : "",
       x.nash ? `Người theo cũng tính theo ICM của chính họ: ${x.nash}` : ""]; };
   const callIcmLines = C => { const x = C.icm; if (!x) return [];
@@ -2926,8 +3060,16 @@ function explainOpts(r, st) {
       `EV theo tiền thưởng = ${P(x.q)} × ${Q(x.win)} + ${P(1 - x.q)} × ${Q(x.lose)} − ${Q(x.fold)} = ${x.evS - x.fold >= 0 ? "+" : "−"}${Q(Math.abs(x.evS - x.fold))}% quỹ → ÷ ${Q(x.slope)}%/BB ≈ ${S(x.evBB)}BB (theo chip ${S(C.ev)}BB).`,
       x.needIcm !== null ? `Cần "thắng hẳn" ≥ ${P(Math.max(0, x.needIcm))} số ván (theo chip ${P(x.needChip)}), mà bạn có ${P(x.q)} (% thắng × hệ số thực hiện). Mô hình gộp phần cược sau flop vào hệ số, chưa tính riêng rủi ro bị đẩy all-in sau flop.` : "",
       x.F.fgs ? "FGS (bàn cuối): giá trị tiền thưởng tính sau 1 vòng blind (stack ngắn trả blind nặng hơn nên mất giá)." : ""]; };
+  // v3.31 (I04): ô không all-in (raise / limp / raise ép / check) có ICM: giá trị % quỹ từng nhánh, cùng mốc bỏ bài, cùng độ dốc
+  const brIcmLines = (J, chipEv) => { const x = J.icm; if (!x || !x.branches) return [];
+    if (x.check) return [`${icmTag(x)} — check là mốc: ${x.branches.map(b => `${b.t} ${P(b.p)} → ${Q(b.v)}%`).join("; ")} → trung bình ${Q(x.evS)}% quỹ.`];
+    return [`${icmTag(x)} — giá trị của bạn theo % quỹ thưởng (sổ đóng góp: ai bỏ bao nhiêu vào pot thì nhánh thua trả đúng phần đó): ${x.branches.map(b => `${b.t} ${P(b.p)} → ${Q(b.v)}%`).join("; ")}; mốc ${o.kind === "limp" && o.limp && o.limp.check ? "check" : "bỏ bài"} ${Q(x.fold)}%.`,
+      `EV theo tiền thưởng = Σ xác suất × giá trị − mốc = ${x.evS - x.fold >= 0 ? "+" : "−"}${Q(Math.abs(x.evS - x.fold))}% quỹ → ÷ ${Q(x.slope)}%/BB${x.calib ? `, trừ cùng mức hiệu chỉnh ${N(x.calib)}BB như EV chip` : ""} ≈ ${S(x.evBB)}BB (theo chip ${S(chipEv)}BB).`,
+      x.F.fgs ? "FGS (bàn cuối): mỗi giá trị là ICM sau 1 vòng blind." : ""]; };
+  const srcOf = k => k === "raise" ? (o.kind === "limp" ? o.iso : o.raise) : k === "call" ? (o.kind === "vsopen" || o.kind === "vs3" ? o.call : o.limp) : null;
   const add = (k, label, ev, lines) => { if (k === "allin" && ev !== null && o.kind !== "shove" && JM && JM.icm) { ev = JM.icm.evBB; lines = lines.concat(icmLines(JM)); }
     if (k === "call" && ev !== null && o.call && o.call.icm && (o.kind === "vsopen" || o.kind === "vs3")) { ev = o.call.icm.evBB; lines = lines.concat(callIcmLines(o.call)); }
+    else if (ev !== null && k !== "allin" && srcOf(k) && srcOf(k).icm && srcOf(k).icm.branches) { const J = srcOf(k); lines = lines.concat(brIcmLines(J, ev)); ev = J.icm.evBB; }
     rows.push({ k, label, ev, tag: tagOf(k), lines: lines.filter(Boolean) }); };
   const calLine = (raw, cal, ev, what) => Math.abs(cal) < 0.05 ? `EV ≈ ${S(ev)}BB.` : `Mô hình đơn giản bỏ qua nhiều bất lợi sau flop nên ${cal > 0 ? "trừ" : "cộng"} ${N(Math.abs(cal))}BB (hiệu chỉnh để ${what} ≈ 0): ${S(raw)} ${cal > 0 ? "−" : "+"} ${N(Math.abs(cal))} → EV ≈ ${S(ev)}BB.`;
   // all-in đè (jamVsOpen / bị 3-bet / đè người limp): các nhánh mọi người bỏ / người mở theo / người phía sau theo
@@ -3034,7 +3176,10 @@ function explainOpts(r, st) {
     if (o.covers && o.H > o.commit + 0.05) add("allin", "ALL-IN " + N(o.H), C.ev, [`Đẩy hết ${N(o.H)}BB thay vì call: với người đã all-in thì không khác gì call (họ hết chip). Khác ở chỗ người phía sau muốn vào phải trả ${N(Math.min(o.H, 999))}BB → ít bị chen hơn. App chấm ALL-IN như CALL.`]);
   } else return null;
   const MI = r.mInfo || mInfo(st); if (MI) head.push(`Chỉ số M (Harrington) = stack ÷ (SB + BB + ante) = ${N(H)} ÷ ${N(MI.round)} = ${N(MI.m)} → vùng ${MI.name}: ${MI.tip}.`);
-  return { head, rows, foot: "Range đối thủ, tỷ lệ theo/bỏ và hệ số thực hiện là ước tính của app (không phải lời giải solver). Số đã làm tròn nên cộng tay có thể lệch ±0,1BB." };
+  // v3.31 (A09/A04): ghi rõ đơn vị, mốc tham chiếu và nguồn của đáp án
+  const anyIcm = rows.some(x => x.ev !== null && x.lines.some(l => /% quỹ/.test(l)));
+  const unitTxt = anyIcm ? `Đơn vị: BB tương đương theo tiền thưởng (ICM) — mọi ô cùng mốc "bỏ bài" và cùng độ dốc ${r.icmRef ? String(Math.round(r.icmRef.slope * 1000) / 1000).replace(".", ",") + "% quỹ/BB" : ""}; "theo chip" ghi kèm để so.` : "Đơn vị: BB theo chip, so với bỏ bài.";
+  return { head, rows, unit: anyIcm ? "icm" : "chip", foot: `${unitTxt} Đáp án do bộ não của app tính (bảng Nash/ICM tự giải + mô hình EV), chưa đối chiếu với solver bên ngoài. Range đối thủ, tỷ lệ theo/bỏ và hệ số thực hiện là ước tính. Số đã làm tròn nên cộng tay có thể lệch ±0,1BB.` };
 }
 function grade(res, ans, facingShove) {
   let a = ans;
@@ -3622,6 +3767,8 @@ function postflop(inp) {
     const bluff = b / (pot + 2 * b);
     g(`Với mức bet ${B(b)} vào pot ${B(pot)}${river ? `, ở river range bet của GTO có khoảng ${P(bluff)} bluff (cứ ${Math.round((1 - bluff) / bluff * 10) / 10} bài value thì 1 bluff), và đối thủ cần thắng ≥ ${P(bluff)} để call` : `, đối thủ cần thắng ≥ ${P(bluff)} để call`}.`);
   }
+  // v3.31 (I03): sau flop chưa có ICM — khi giải đang ở vùng ICM thì nói rõ và cho mức phí rủi ro tham khảo (từ bộ não preflop)
+  if (inp.icm && inp.icm.needFlip > 0.5) res.reasons.push(`Sau flop app tính theo chip (chưa áp ICM). Giai đoạn này thua 1 chip đau gấp ~${String(Math.round((inp.icm.bf || 1) * 100) / 100).replace(".", ",")} lần thắng 1 chip: một ván đặt cả stack cân tài cần thắng ≥ ${Math.round(inp.icm.needFlip * 100)}% thay vì 50%. Với quyết định đặt nhiều chip / cả stack, hãy đòi tỷ lệ thắng cao hơn mức ở trên khoảng ${Math.round((inp.icm.needFlip - 0.5) * 100)}%.`);
   if (res._rv) { try { pfRiverGto(res, { hero, board, pot, bet, stack, ip: !!inp.ip, checkedTo, hRange: res._rv.hRange, vRange: res._rv.vRange, nMax: inp.solverN, iters: inp.solverIt }); } catch (e) { } delete res._rv; }
     if (bet === 0 && board.length === 3 && inp.heroAgg) g(tex.wet <= 1 ? "Board khô và bạn là người raise preflop: GTO thường c-bet nhỏ (khoảng 1/3 pot) với phần lớn range." : "Board ướt: GTO c-bet ít hơn, bet to (2/3–3/4 pot) với bài mạnh và draw tốt, check bài trung bình.");
   return res;
@@ -3826,6 +3973,8 @@ function renderKB() {
       <li><b>Thực hiện equity</b> (còn bài chưa ra): app nhân hệ số cố định (có vị trí ~0,92, không vị trí ~0,82–0,85, giảm thêm khi đông người, bài không đôi bị trừ). Đây là ước lượng, chưa đối chiếu dữ liệu thực tế.</li>
       <li><b>Cỡ bet</b>: app chỉ so các cỡ 1/3, 1/2, 3/4 và all-in; cỡ bằng pot chỉ xét khi bài đủ mạnh để lấy giá trị (không dùng làm bluff lớn). "Tốt nhất" nghĩa là tốt nhất trong các cỡ này, không phải tối ưu tuyệt đối.</li>
       <li><b>ICM (giá trị tiền thưởng)</b>: mô hình Malmuth–Harville (như ICMIZER bản cơ bản) tính từ stack từng người ở bàn, số người còn lại, số người có giải và tiền thưởng (chưa nhập thì dùng cấu trúc điển hình). Người ở <b>bàn khác</b> coi như cùng stack trung bình (nhập được trong popup giai đoạn giải). Ở <b>bàn cuối</b> app thêm <b>FGS rút gọn</b>: tính ICM sau một vòng blind (ai cũng đóng blind + ante, mỗi người lấy lại phần tương ứng stack), stack quá ngắn có thể bị loại trước — chưa phải FGS nhiều tầng như ICMIZER Pro. Call raise thường (không all-in) cũng tính theo ICM: thắng/thua quy về stack sau ván theo tỷ lệ thắng đã trừ phần "thực hiện equity".</li>
+      <li><b>Cách app giữ số ICM đúng (v3.31)</b>: mọi nhánh thắng/thua/bỏ dùng <b>sổ đóng góp</b> — ai bỏ bao nhiêu vào pot thì nhánh thua trả đúng phần đó, tổng chip không đổi (stack nhập là chip còn để cược, đã trừ ante; ante là tiền có sẵn trong pot). Mọi ô EV trong một tình huống dùng <b>cùng đơn vị</b> (BB tương đương theo tiền thưởng), cùng mốc "bỏ bài" và cùng độ dốc; "Cách tính" ghi đơn vị ở cuối. Nhập tiền thưởng <b>thiếu hạng</b> thì app ghi là ước tính; nhập sai (chữ, số âm, hạng sau cao hơn) thì báo và dùng cấu trúc điển hình. Số ghế có stack nhiều hơn số người còn lại → app tắt ICM và cảnh báo. Giai đoạn chọn tay mâu thuẫn với số người còn lại → cảnh báo.</li>
+      <li><b>Chưa tính ICM chính xác</b>: nhiều người cùng all-in (pot phụ, nhiều người bị loại cùng lúc) — app ghi rõ và dùng biên ước lượng; sau flop vẫn tính theo chip (app ghi mức phí rủi ro tham khảo); bot trong Giả lập chơi theo bảng + biên giai đoạn, không tính ICM đầy đủ (Coach của bạn thì có). Người ở bàn khác coi như cùng stack trung bình — "Cách tính" ghi khoảng EV khi stack đó lệch ±30%.</li>
       <li><b>Bảng all-in preflop</b>: ngoài vùng ICM là lời giải Nash theo chip (có BB ante). Từ bong bóng trở đi, ≤15BB và chưa ai vào pot, app <b>tự giải lại bảng theo ICM</b> (người phía sau cũng theo ICM của họ): 14 vòng "fictitious play" trên 169 loại bài, chỉ xét một người theo — gần đúng với ICMIZER, không phải kết quả y hệt.</li>
       <li><b>Bộ giải river</b>: ở river, 1 đối thủ, app giải range vs range bằng CFR+ (≤70 tổ hợp mỗi bên, 160 vòng), <b>một mức bet</b>, không có raise/check-raise. Range hai bên vẫn là ước lượng theo hành động preflop, nên đây là "cân bằng trong mô hình rút gọn", không thay được GTO Wizard. Khi bộ giải chọn hẳn một phía ngược với ước tính nhanh, app ghi SÁT NÚT kèm hai lý do. Flop/turn vẫn dùng ước lượng.</li>
       <li><b>Raise ≥ 60% stack → khuyên all-in</b>: quy tắc kinh nghiệm phổ biến, không phải lời giải solver.</li>
@@ -4971,6 +5120,7 @@ function renderTour() {
   try { const I = icmInfoMemo({ hero: st.hero, stack: st.stack, stacks: st.stacks, max: st.max, phase: st.phase, tour: st.tour });
     if (I && I.needFlip) parts.push(`<b>ICM đang bật</b> (${I.phase}${I.nOth ? `, ${I.nOth} người bàn khác coi như ${bbTxt(Math.round(I.avg))}BB` : ""}${I.real ? "" : ", tiền thưởng ước tính"}): đánh hết stack với ${I.big} (${bbTxt(Math.round(I.bigStack))}BB), thua 1 chip đau gấp <b>${(Math.round(I.bf * 100) / 100).toString().replace(".", ",")}</b> lần thắng 1 chip → một ván all-in cân tài cần thắng <b>≥ ${Math.round(I.needFlip * 100)}%</b> thay vì 50%.${I.needSmall ? ` Với stack nhỏ nhất (${I.small} ${bbTxt(Math.round(I.smallStack))}BB): cần ≥ ${Math.round(I.needSmall * 100)}%.` : ""} Mọi quyết định all-in / call all-in ở các tab đều tính theo ICM này.`);
     else if (["early", "late"].includes(st.phase)) parts.push(`Giai đoạn ${st.phase === "early" ? "đầu giải" : "đóng đăng ký"}: còn xa tiền thưởng nên app tính theo chip (ICM gần như không ảnh hưởng).`); } catch (e) {}
+  try { tourWarn({ hero: st.hero, stack: st.stack, stacks: st.stacks, max: st.max, phase: st.phase, tour: st.tour }).forEach(w => parts.push(`<span class="tw-warn" style="color:var(--bad)">⚠ ${esc(w)}</span>`)); } catch (e) {} // v3.31 (I07/I08/I10)
   document.getElementById("tour-sum").innerHTML = parts.join(" ");
 }
 function renderPhase() {
@@ -5523,7 +5673,7 @@ function regradeMiss() {
   }
   if (ch) saveP();
 }
-var VER_RG = "3.30";
+var VER_RG = "3.31";
 document.querySelectorAll("#pg-miss-filter button").forEach(b => b.onclick = () => {
   document.getElementById("pg-miss-filter").setAttribute("data-v", b.dataset.v);
   document.querySelectorAll("#pg-miss-filter button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -5765,6 +5915,7 @@ function simAdvice() {
     if (H.street === "preflop") { const inp = simDecideInput(T, H, 0); inp.iters = 8000; return { pre: true, inp, d: decide(inp) }; }
     const BB = H.BB, inp = simPostInput(T, H, 0, L, { iters: 4000 });
     inp.heroAgg = inp.heroHow === "raise"; inp.rangeIters = 40;
+    try { const I = icmInfo(simDecideInput(T, H, 0)); if (I && I.needFlip) inp.icm = { bf: I.bf, needFlip: I.needFlip }; } catch (e) {} // v3.31 (I03)
     const r = postflop(inp);
     r.pot = Math.max(0.5, (L.pot - L.toCall) / BB); r.facing = L.toCall / BB;
     return { pre: false, inp, d: r };
@@ -6168,10 +6319,11 @@ function hdDecide(s, mode, gto) {
   });
   const deadThis = Object.keys(C).filter(p => p !== H && !opps.includes(p) && (mode === "now" || consider.includes(p))).reduce((t, p) => t + (C[p] || 0), 0);
   const inp = { hero, board: hdBoardFor(s), how, opp, nOpp: Math.min(8, opps.length), opps: oppsArr.slice(0, 8), potStart: r1(hdPotStart(s) + deadThis), heroPut: myIn, pot, bet: Math.min(facing, stack || facing), stack, ip, iters: 4000, checked, called, oppAllin };;
+  try { const I = icmInfoMemo({ hero: st.hero, stack: st.stack, stacks: st.stacks, max: st.max, phase: st.phase, tour: st.tour }); if (I && I.needFlip) inp.icm = { bf: I.bf, needFlip: I.needFlip }; } catch (e) {} // v3.31 (I03)
   if (rg === "cards" && HD.show.p === opp && HD.show.cards.length === 2) inp.oppCards = HD.show.cards.slice();
   else if (rg && rg !== "cards") inp.oppCat = rg;
   if (gto) Object.assign(inp, { heroHow: pfVal("heroHow"), heroPos: H, heroAgg: ["raise", "3bet"].includes(pfVal("heroHow")), rangeIters: 50 });
-  const key = JSON.stringify([inp.hero, inp.board, how, opp, inp.nOpp, pot, inp.bet, stack, ip, !!gto, inp.heroHow, checked, called, oppAllin, inp.oppCat || "", inp.oppCards || "", inp.opps, inp.potStart, inp.heroPut]);
+  const key = JSON.stringify([inp.icm ? inp.icm.needFlip : 0, inp.hero, inp.board, how, opp, inp.nOpp, pot, inp.bet, stack, ip, !!gto, inp.heroHow, checked, called, oppAllin, inp.oppCat || "", inp.oppCards || "", inp.opps, inp.potStart, inp.heroPut]);
   if (!HD_CACHE[key]) HD_CACHE[key] = Object.assign(postflop(inp), { pot, facing: inp.bet, opp, ip, nOpp: inp.nOpp });
   return HD_CACHE[key];
 }
@@ -6641,7 +6793,7 @@ function imgLearnHint() {
 }
 function imgLearnStat() { const L = imgLearnAgg(), M = IMGL.get().ms || []; return L.n ? `App đã học ${L.n} ảnh (đọc đúng hết ${Math.round(L.ok / L.n * 100)}%)` + (M.length ? `, đọc trung bình ${Math.round(M.reduce((a, b) => a + b, 0) / M.length / 1000)} giây` : "") : ""; }
 // ---- đọc ảnh: Claude (khi mở trong Claude) hoặc Gemini (API key của bạn, chạy cả trên GitHub) ----
-const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get remember() { try { return localStorage.getItem("coach-gemini-remember") !== "0"; } catch (e) { return true; } },
+const GK = { get fast() { try { return localStorage.getItem("coach-gemini-fast") === "1"; } catch (e) { return false; } }, set fast(v) { try { localStorage.setItem("coach-gemini-fast", v ? "1" : "0"); localStorage.removeItem("coach-gemini-model"); } catch (e) {} }, get remember() { try { const f = localStorage.getItem("coach-gemini-remember"); return f === null ? !!localStorage.getItem("coach-gemini") : f === "1"; } /* v3.31 (A03): mặc định KHÔNG nhớ key; máy đã lưu key từ trước vẫn giữ */ catch (e) { return true; } },
   // A18: "nhớ key trên máy này" tắt → key chỉ giữ trong phiên (sessionStorage), đóng app là mất
   set remember(v) { try { const k = this.key; localStorage.setItem("coach-gemini-remember", v ? "1" : "0"); if (k) this.key = k; } catch (e) {} },
   get key() { try { return sessionStorage.getItem("coach-gemini") || localStorage.getItem("coach-gemini") || ""; } catch (e) { return ""; } },
@@ -7029,7 +7181,7 @@ function toggleUIMenu() {
       <label class="toggle"><input type="checkbox" data-k="gk-fast" ${GK.fast ? "checked" : ""}> Đọc ảnh chế độ nhanh (Flash-Lite, có thể sai lá bài nhiều hơn)</label>
       <div class="foot" id="gk-msg">${GK.key ? "✓ Đã có key, nút 📷 đọc ảnh dùng Gemini." : "Key chỉ lưu trên máy này."}</div>
       <button class="btn" data-k="link">🔗 Sao chép link ván đang xem</button>
-      <div class="foot ver">Poker Coach v3.30 · © Mai Xuân Lâm</div>
+      <div class="foot ver">Poker Coach v3.31 · © Mai Xuân Lâm</div>
       <label class="toggle"><input type="checkbox" data-k="table" ${UI.noTable ? "" : "checked"}> Hiện bàn chơi ở Tra cứu</label>
       <button class="btn" data-k="collapse">Thu gọn tất cả khung</button><button class="btn" data-k="expand">Mở tất cả khung</button>${UI.noGuide ? '<button class="btn" data-k="guide">Hiện lại hướng dẫn</button>' : ""}`;
   };
